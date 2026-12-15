@@ -1,0 +1,11 @@
+# Metric definitions: single source of truth, shown on the page. KPI list is chosen in Milestone 3 (DECISIONS #9).
+revenue:
+  label: Revenue
+  definition: Sum of item price over all order items (freight excluded).
+  format: money
+  better: higher
+orders:
+  label: Orders
+  definition: Count of each order's first item row.
+  format: integer
+  better: higher

@@ -1,0 +1,4 @@
+# Dataset config (Milestone 2 fills in files, columns and status groups). Source details go in the README only.
+name: olist
+grain: order_item
+publish_dir: src/data

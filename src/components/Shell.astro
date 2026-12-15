@@ -1,0 +1,51 @@
+---
+// Page frame: header with theme pill, page switch and footer credit. Charts and filters arrive in Milestone 4.
+interface Props { page: 'summary' | 'explorer'; title: string; lede: string }
+const { page, title, lede } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+// Under the hub (base ends in /live/), link back to the project's page on the portfolio site.
+const hubPage = base.endsWith('/live/') ? base.slice(0, -'live/'.length) : null;
+---
+<main>
+  <div class="top">
+    <p class="mut sm crumb">{hubPage && <><a href={hubPage}>← Portfolio</a> · </>}Insight Hub</p>
+    <button id="theme" class="theme-toggle" type="button" aria-pressed="true" title="Switch to light mode">
+      <svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.5" fill="currentColor"></circle><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"></path></g></svg>
+      <svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a.6.6 0 0 0-.8-.7A9.5 9.5 0 1 0 21.2 15.4a.6.6 0 0 0-.7-.8z"></path></svg>
+      <span class="label">Dark mode</span>
+    </button>
+  </div>
+  <h1>{title}</h1>
+  <p class="mut">{lede}</p>
+  <div class="ctl">
+    <div class="nav2">
+      <nav class="switch" aria-label="Page">
+        <a href={base} aria-current={page === 'summary' ? 'page' : undefined}>Executive summary</a>
+        <a href={`${base}explorer/`} aria-current={page === 'explorer' ? 'page' : undefined}>Analyst Explorer</a>
+      </nav>
+    </div>
+  </div>
+  <slot />
+  <footer>
+    <p>Data: Olist Brazilian e-commerce orders, 2016 to 2018, CC BY-NC-SA 4.0 (source credited in the project README).</p>
+    <p>Built by CP with Claude Code.</p>
+  </footer>
+</main>
+<script>
+  // Theme pill: the pre-paint script in Base.astro sets the theme; this toggles and remembers it (local only).
+  const btn = document.getElementById('theme') as HTMLButtonElement;
+  const root = document.documentElement;
+  function paint() {
+    const dark = root.dataset.theme === 'dark';
+    btn.setAttribute('aria-pressed', String(dark));
+    btn.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    (btn.querySelector('.label') as HTMLElement).textContent = dark ? 'Dark mode' : 'Light mode';
+  }
+  btn.addEventListener('click', () => {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('theme', next); } catch { /* private mode: keep for this visit only */ }
+    paint();
+  });
+  paint();
+</script>

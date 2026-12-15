@@ -1,0 +1,81 @@
+# DECISIONS.md: append-only log (Project 2: ecommerce-insight-hub)
+Rules: same as Project 1 and the hub. Each entry is **date · decision · why · rule**. Never rewrite; overturn with `OVERTURNS #n`. Hub decisions cited as "hub #n"; Project 1 as "P1 #n".
+
+## 2026-12-12 13:20 PT · Session 9: Kickoff and spec
+
+### #1 Inherits Project 1's stack and hosting pattern
+- 2026-12-12 · Astro + TypeScript + ECharts, Python + pandas + pandera, Workers static assets, hub service binding, theme pill header, `previews: {}` (P1 #1, #20, #21, #26, #27).
+- Why: proven and already approved. Rule: copy the pattern; don't re-open the stack. Worker name must stay `ecommerce-insight-hub`.
+
+### #2 Row-level data file is allowed for this repo only [PENDING CP]
+- 2026-12-12 · Proposed: commit one compact `src/data/orders.json` (about 100k order-item rows, dictionary-encoded, under 3 MB gzipped, size to be measured). Amends P1's "no data in git" for this repo.
+- Why: the browser must filter rows, so aggregates cannot do click-to-cross-filter. Raw CSVs never enter git.
+- Rule: no raw files, no geolocation, no personal ids (customer and seller ids are replaced by codes).
+
+### #3 Grain and metric definitions
+- 2026-12-12 · One row per order item; Revenue = item price (no payments join); freight separate; order-level measures (delivery days, late, review, funnel stage) only on the order's first item; Orders = count of first rows.
+- Why: avoids fan-out and order double-counting (P1 #10). Rule: definitions live in `config/metrics.yml` and are shown on the page.
+
+### #4 Data acquisition: one-off script, raw deleted
+- 2026-12-12 · `python -m etl build` runs on CP's PC once; token from an environment variable only; raw files are deleted after the build. Geography = customer state; geolocation file dropped.
+- Why: dataset is static, so no R2 workspace or scheduled refresh (differs from P1 #2). Rule: never commit or print the token.
+
+### #5 Naming and credits
+- 2026-12-12 · "Kaggle" appears only in the README. Footer credits Olist and CC BY-NC-SA 4.0. Data file carries a licence notice (ShareAlike).
+- Why: hub rule on names, URLs and titles; licence terms. Rule: CP confirms the licence suits the site before publishing.
+
+### #6 Month window for MoM
+- 2026-12-12 · MoM and change chips use full months only (expected Jan 2017 to Aug 2018, to verify); edge months stay in Trends marked partial.
+- Why: partial months fake big swings. Rule: window computed from data and stored in `meta.json`.
+
+### Pending
+- #2 row-level file in git · approve `crossfilter2` · approve `kaggle` (or manual `--zip` only) · licence check · repo and Worker creation by CP.
+
+## 2026-12-15 11:06 PT · Session 10: Kickoff interview (alpha1a) completed
+
+### #7 Audience: both
+- 2026-12-15 · Executive summary for the recruiter or hiring manager; Analyst Explorer for ad-hoc deep dives.
+- Why: CP answered "both". Rule: landing page must work in 2 to 3 minutes; Explorer carries depth.
+
+### #8 Business angle: balanced revenue plus delivery and experience
+- 2026-12-15 · KPIs mix revenue and growth with late delivery, delivery days and review score. Final KPI list set after data profiling (#9).
+- Why: CP chose a balanced mix.
+
+### #9 Pages: two fixed, rest decided after seeing the data
+- 2026-12-15 · Fixed: Executive summary, Analyst Explorer (replaces "Drill-down"). Other pages (Trends, Funnel, MoM variance, KPIs) undecided; CP leans toward about 4 pages in total. Milestones reordered: ETL, then a data-profiling and page-design milestone, then the build.
+- Why: avoid designing charts the data cannot support. Rule: no page beyond the two fixed ones is built without CP's approval of the profiled KPI list. Partly OVERTURNS the six-tab list in SPEC draft v1.
+
+### #10 Scope cuts
+- 2026-12-15 · OUT: geographic map; live or scheduled refresh (project is static). Assumed OUT, unconfirmed: payments analysis. Assumed IN only if small, unconfirmed: rule-based insight text.
+- Why: CP cut map and refresh explicitly; the other two were not answered. Rule: ask CP again before building either.
+
+### #11 Success criteria
+- 2026-12-15 · (A) first view under 3 s and click-to-redraw under 100 ms; (B) numbers reconcile with source and definitions shown on the page; (C) desktop-first, no mobile goal, light and dark themes consistent with the hub's existing thumbnail; (D) live on the hub with working card and real screenshot thumbnail.
+- Why: CP picked A, B, D and a desktop-only version of C. Rule: OVERTURNS the draft spec's "mobile-readable layout".
+
+### Pending (as of 2026-12-15)
+- CP approval of SPEC draft v2 · #2 row-level file in git · approve `crossfilter2` · approve `kaggle` (or manual `--zip` only) · licence check · repo and Worker creation by CP · confirm payments out and insight rules in-if-small.
+
+## 2026-12-15 11:10 PT · Session 10 (cont.)
+
+### #12 SPEC v2 approved; `crossfilter2` and `kaggle` approved
+- 2026-12-15 · CP approved SPEC draft v2, added `crossfilter2` (site) and `kaggle` (pipeline, token from env var only; `--zip` stays as fallback).
+- Why: CP's answer. Rule: no other new dependency without asking. `orders.json` location (#2) still open: CP asked for alternatives to git.
+
+### #13 `orders.json` goes in git (resolves #2)
+- 2026-12-15 11:12 PT · CP chose option A: one compact `src/data/orders.json` committed to git; no R2 at runtime. Compared with R2 fetch, git-ignored upload and aggregates-only.
+- Why: fewest moving parts, versioned, ships with the Worker, static data so no repo growth. Rule: file is derived (`python -m etl build` regenerates it); `meta.json` records dataset version and build date; no raw CSVs, geolocation or personal ids in git; licence notice travels with the file. Revisit (move to R2) only if the file passes a few MB or the data starts refreshing.
+
+## 2026-12-15 11:25 PT · Session 10 wrap-up
+
+### #14 Repo, Worker and visibility
+- 2026-12-15 · CP created `caesarphann/ecommerce-insight-hub` (created PUBLIC) and the Cloudflare Worker `ecommerce-insight-hub` via Git import. `workers.dev` production and preview URLs are off (CP confirmed). No custom domain; the hub will reach it by service binding (Milestone 6).
+- Why: SPEC milestone 1 prerequisites. First build failed at "Cloning repository" because the repo is empty (probable cause, unverified). Rule: ignore until Milestone 1 pushes a `main` branch; then set build command `npm run build` (currently None) and keep `workers_dev: false`, `previews: {}` in wrangler config. Do not rename the Worker.
+- Licence caution: repo is public and the data is CC BY-NC-SA 4.0. Do NOT commit `orders.json` until CP has read the dataset licence and confirmed (or switched the repo to private until launch). Overrides nothing; narrows #13 timing.
+
+## 2026-12-15 PT · Session 11: Milestone 1 (foundation)
+
+### #15 Foundation scope and guards
+- 2026-12-15 · Built the empty shell: Astro pages (Executive summary, Analyst Explorer, 404), theme pill, privacy files, `wrangler.jsonc` (`workers_dev: false`, `preview_urls: false`, `previews: {}`, Worker `ecommerce-insight-hub`), CI (ruff, `etl check`, pytest, astro check, build, privacy grep), and an `etl check` command with config validation. Base path `/dashboards/ecommerce-insight-hub/live/` (assumed to mirror Project 1; hub binding is Milestone 6).
+- Why: SPEC milestone 1. Rule: only astro, typescript, @astrojs/check, @types/node, wrangler and PyYAML, pytest, ruff are installed now; `echarts` and `crossfilter2` (approved #12) are added when first used, pandas stack in Milestone 2.
+- Guard: `.gitignore` blocks `/src/data/orders.json`, `*.csv`, `*.zip`, `*.parquet`, `kaggle.json` and `.env*` (licence caution #14). Remove the `orders.json` line only after CP confirms the licence. Kaggle token is only an env var (`.env.example` names a placeholder; confirm the variable name against current Kaggle docs in Milestone 2).
