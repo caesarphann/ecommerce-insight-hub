@@ -3,7 +3,9 @@
 Project 2 of CP's portfolio: a click-to-cross-filter dashboard on the Olist Brazilian e-commerce dataset (about
 100k orders, 2016 to 2018). Astro + ECharts on a Cloudflare Worker (static assets); Python + pandas pipeline.
 
-**Status:** Milestone 1 (foundation shell). No data yet.
+**Status:** Milestone 2 (ETL built and tested on fake data; real run pending). No data committed.
+
+**Build the data (on your own PC):** `pip install -r requirements.txt`, then either `python -m etl build --zip <path-to-dataset.zip>` or set `KAGGLE_API_TOKEN` in your shell and run `python -m etl build --kaggle`. Output: `src/data/orders.json` and `meta.json` (git-ignored for now). Add `--delete-zip` to remove a local zip afterwards.
 
 **Dataset credit:** Olist Brazilian E-Commerce Public Dataset, licensed CC BY-NC-SA 4.0. Source URL, author and
 licence details: TODO (CP to supply; see STATE.md). The data file is not committed until the licence is confirmed.

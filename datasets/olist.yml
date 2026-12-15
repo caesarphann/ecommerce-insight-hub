@@ -1,4 +1,53 @@
-# Dataset config (Milestone 2 fills in files, columns and status groups). Source details go in the README only.
+# Dataset config. Everything dataset-specific lives here, not in code. Source details go in the README only.
 name: olist
 grain: order_item
 publish_dir: src/data
+kaggle_slug: olistbr/brazilian-ecommerce   # used only by `etl build --kaggle`; token comes from the environment
+
+# Files inside the downloaded zip and the columns we read (anything else is never loaded).
+files:
+  orders:
+    file: olist_orders_dataset.csv
+    columns: [order_id, customer_id, order_status, order_purchase_timestamp, order_approved_at,
+              order_delivered_carrier_date, order_delivered_customer_date, order_estimated_delivery_date]
+  items:
+    file: olist_order_items_dataset.csv
+    columns: [order_id, order_item_id, product_id, seller_id, price, freight_value]
+  products:
+    file: olist_products_dataset.csv
+    columns: [product_id, product_category_name]
+  customers:
+    file: olist_customers_dataset.csv
+    columns: [customer_id, customer_state]
+  reviews:
+    file: olist_order_reviews_dataset.csv
+    columns: [order_id, review_score, review_creation_date]
+  translation:
+    file: product_category_name_translation.csv
+    columns: [product_category_name, product_category_name_english]
+# Not read on purpose: geolocation (decision #4), payments (decision #10), customer_unique_id and zip codes (no personal ids).
+
+epoch: "2016-01-01"          # `day` = whole days since this date
+unknown_category: Unknown
+seller_top_n: 15             # top sellers by revenue keep their own code; the rest become "Other sellers"
+other_seller_label: Other sellers
+seller_label: "Seller {n}"   # codes only; real seller ids never leave the pipeline
+
+# Order status values in display order (codes follow this order). Unlisted values make the build fail.
+statuses: [delivered, shipped, invoiced, processing, approved, created, canceled, unavailable]
+
+# Funnel: furthest stage reached, from the first non-null timestamp column (decision #3, SPEC data model).
+stages:
+  - {name: created,   column: order_purchase_timestamp}
+  - {name: approved,  column: order_approved_at}
+  - {name: shipped,   column: order_delivered_carrier_date}
+  - {name: delivered, column: order_delivered_customer_date}
+
+# Month window (decision #6): a month is partial when its orders are below this share of the median month.
+# The window is the longest unbroken run of non-partial months.
+partial_month_ratio: 0.2
+
+license_notice: >-
+  Derived from the Olist Brazilian E-Commerce public dataset, licensed CC BY-NC-SA 4.0
+  (https://creativecommons.org/licenses/by-nc-sa/4.0/). Adapted: aggregated to one row per order item,
+  identifiers replaced by codes. Share-alike: redistribute only under the same licence.
