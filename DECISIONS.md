@@ -92,3 +92,7 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 - 2026-12-15 · The installed `kaggle` 2.x package reads `KAGGLE_API_TOKEN` (also legacy `KAGGLE_USERNAME` + `KAGGLE_KEY`); `.env.example` now says so. The `--kaggle` path is untested against the real service: only the missing-token error is tested. `kagglehub` (CP's snippet) is NOT used; only the approved `kaggle` package is.
 - `orders.json` and `meta.json` stay git-ignored (licence caution #14). Added pinned deps `pandas`, `pandera`, `pyarrow`, `kaggle` (all approved in #12).
 - Insight rules (`insights.json`) not built: still unconfirmed (#10).
+
+### #18 `six` added to requirements (kaggle 2.2.5 omits it)
+- 2026-12-15 · `import kaggle` fails with "No module named 'six'" on a clean install of kaggle 2.2.5 (found when CP ran `--kaggle` on Windows). Pinned `six` in `requirements.txt` as a runtime dependency of the approved `kaggle` package, not a new feature dependency. `acquire.py` also accepts a saved token file in `~/.kaggle` (outside the repo).
+- Why: unblock the token route. Rule: tell CP; remove the pin if a later `kaggle` release declares it.
