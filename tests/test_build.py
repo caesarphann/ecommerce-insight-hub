@@ -141,9 +141,10 @@ def test_cli_build_zip_and_delete(built, tmp_path, capsys):
     assert "zip deleted" in capsys.readouterr().out
 
 
-def test_kaggle_needs_env_token(monkeypatch):
+def test_kaggle_needs_a_token(monkeypatch, tmp_path):
     from etl.acquire import kaggle_zip
 
+    monkeypatch.setenv("KAGGLE_CONFIG_DIR", str(tmp_path))  # empty folder: no saved token
     for k in ("KAGGLE_API_TOKEN", "KAGGLE_USERNAME", "KAGGLE_KEY"):
         monkeypatch.delenv(k, raising=False)
     with pytest.raises(SystemExit, match="KAGGLE_API_TOKEN"), kaggle_zip("x/y"):

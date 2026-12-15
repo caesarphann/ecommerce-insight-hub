@@ -12,11 +12,15 @@ from pathlib import Path
 @contextmanager
 def kaggle_zip(slug: str) -> Iterator[Path]:
     """Download the dataset zip into a temp folder and delete it on exit (raw data is never kept, #4)."""
-    if not (
-        os.environ.get("KAGGLE_API_TOKEN")
-        or (os.environ.get("KAGGLE_USERNAME") and os.environ.get("KAGGLE_KEY"))
-    ):
-        raise SystemExit("Set KAGGLE_API_TOKEN in your shell (never in a file), or use --zip <path>.")
+    cfg_dir = Path(os.environ.get("KAGGLE_CONFIG_DIR") or Path.home() / ".kaggle")
+    has_env = os.environ.get("KAGGLE_API_TOKEN") or (
+        os.environ.get("KAGGLE_USERNAME") and os.environ.get("KAGGLE_KEY")
+    )
+    has_file = any((cfg_dir / n).exists() for n in ("access_token", "kaggle.json"))  # outside the repo
+    if not (has_env or has_file):
+        raise SystemExit(
+            "Set KAGGLE_API_TOKEN in your shell (never in a file in the repo), or use --zip <path>."
+        )
     from kaggle.api.kaggle_api_extended import KaggleApi  # imported late: only needed for --kaggle
 
     api = KaggleApi()
