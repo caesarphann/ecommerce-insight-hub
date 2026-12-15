@@ -100,3 +100,10 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 ### #19 Milestone 2 real-data result
 - 2026-12-15 · CP ran `python -m etl build --kaggle` (Windows, Python 3.13 venv): 112,650 order-item rows, 98,666 orders, `orders.json` 4.10 MB raw / 0.70 MB gzipped (under the 3 MB budget; #13 stays: file in git later, not R2). Full-month window 2017-02 to 2018-08; 2017-01 is flagged partial by the 20%-of-median rule, which differs from the spec's expected Jan 2017 start.
 - Why: first real numbers. Rule: window rule and threshold stay in config; revisit in Milestone 3 with CP. The Kaggle token route works end to end with `KAGGLE_API_TOKEN` stored as a Windows user variable (outside any repo).
+
+## 2026-12-15 PT · Session 13: Milestone 3 (data profiling and page design)
+
+### #20 Profiling is a local command that prints aggregates only
+- 2026-12-15 · Added `python -m etl profile [--src DIR]`. It reads the git-ignored `orders.json` + `meta.json` on CP's PC and prints totals, shares, means, distributions, month table, funnel, category, state and seller tables, and an AOV-under-filter check. No row-level values, ids or raw files are printed, so the output is safe to paste into chat. Nothing is added to git beyond the script and its test.
+- Why: the real data cannot leave CP's PC (public repo, licence unconfirmed, #14), but KPIs and pages should be chosen from real numbers (#9). Rule: KPI list and extra pages are proposed from CP's pasted output; none is built before CP approves them. Payments analysis and insight rules still need CP's answer (#10).
+- Known limit: `orders.json` has no order id, so exact order totals under a category or seller filter cannot be recomputed in the browser; the profile reports how large the approximation is.
