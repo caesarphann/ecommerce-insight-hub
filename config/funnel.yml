@@ -1,13 +1,16 @@
-# Order funnel (DECISIONS #22, revised by #23). An order is the "opportunity"; "closed won" = delivered.
-# Every step counts `first` rows only and is a subset of the step above, so step-to-step conversion is well defined.
+# Order funnel (DECISIONS #22, #23, #24). An order is the "opportunity"; "closed won" = status delivered.
+# Every step counts `first` rows only. Won, lost and open are mutually exclusive and add up to all orders.
 steps:
   - {name: Ordered,   rule: every order}
-  - {name: Approved,  rule: stage >= approved}
-  - {name: Shipped,   rule: stage >= shipped}
-  - {name: Delivered, rule: stage = delivered}   # closed won
-# Outcomes beside the funnel, not steps. Lost: canceled or unavailable. Open: everything else not yet delivered.
+  - {name: Approved,  rule: stage >= approved}                       # order_approved_at present
+  - {name: Shipped,   rule: stage >= shipped or status = delivered}  # carrier date present, or delivered status
+  - {name: Delivered, rule: status = delivered}                      # closed won
+# Outcomes (CP's real data: 96,478 won, 467 lost, 1,721 open = 98,666).
+won: [delivered]
 lost: [canceled, unavailable]
-# Post-sale quality of the won orders, shown as a separate strip (not part of conversion).
+open: [shipped, invoiced, processing, approved, created]
+# Post-sale quality of won orders, shown as a separate strip (not part of conversion). Uses timestamps, so the 8
+# delivered-status orders without a delivery date are left out of these two rates.
 quality:
-  - {name: On time,    rule: delivered and late = 0}
-  - {name: Rated 4-5,  rule: delivered and review score 4 or 5}
+  - {name: On time,    rule: delivery date present and late = 0}
+  - {name: Rated 4-5,  rule: review score 4 or 5}
