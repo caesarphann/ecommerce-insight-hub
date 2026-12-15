@@ -1,6 +1,7 @@
 """CLI entry point: `python -m etl <command>`.
 
   check    validate the YAML config
+  profile  print aggregate-only stats from orders.json + meta.json (Milestone 3)
   build    turn the Olist zip into src/data/orders.json + meta.json (--zip <path> or --kaggle)
 """
 from __future__ import annotations
@@ -37,6 +38,13 @@ def cmd_build(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_profile(a: argparse.Namespace) -> int:
+    from .profile import run
+
+    run(Path(a.src) if a.src else config.ROOT / config.dataset()["publish_dir"])
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python -m etl", description="Insight Hub pipeline")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -48,6 +56,9 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--out", help="output folder (default: publish_dir from datasets/olist.yml)")
     b.add_argument("--delete-zip", action="store_true", help="delete the local --zip after a good build")
     b.set_defaults(fn=cmd_build)
+    pr = sub.add_parser("profile", help="print aggregate-only stats (safe to paste)")
+    pr.add_argument("--src", help="folder holding orders.json and meta.json (default: publish_dir)")
+    pr.set_defaults(fn=cmd_profile)
     args = p.parse_args(argv)
     return args.fn(args)
 

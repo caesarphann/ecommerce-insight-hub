@@ -153,3 +153,13 @@ def test_kaggle_needs_a_token(monkeypatch, tmp_path):
 
 def test_date_math_sanity():
     assert (pd.Timestamp("2017-01-01") - pd.Timestamp(config.dataset()["epoch"])).days == 366
+
+
+def test_profile_prints_aggregates_only(built, tmp_path, capsys):
+    from etl.profile import run
+
+    build(built[0], tmp_path, "test")
+    run(tmp_path)
+    out = capsys.readouterr().out
+    assert "Window headline numbers" in out and "aggregates only" in out
+    assert "seller_id" not in out and "order_id" not in out
