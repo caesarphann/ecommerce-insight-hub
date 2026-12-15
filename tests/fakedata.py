@@ -40,7 +40,7 @@ def make_zip(path: Path, n_orders: int = 600, seed: int = 7) -> Path:
         est = buy + pd.Timedelta(days=rnd.randrange(10, 25))
         fmt = lambda t: None if t is None else t.strftime("%Y-%m-%d %H:%M:%S")  # noqa: E731
         orders.append([oid, cid, status, fmt(buy), fmt(appr), fmt(carr), fmt(dele), fmt(est)])
-        customers.append([cid, rnd.choice(states)])
+        customers.append([cid, f"u{i // 2}", rnd.choice(states)])  # pairs share a person
         if i % 40 != 39:  # a few orders have no items at all
             for k in range(1, rnd.choice([1, 1, 1, 2, 3]) + 1):
                 items.append(
@@ -78,8 +78,8 @@ def make_zip(path: Path, n_orders: int = 600, seed: int = 7) -> Path:
             products, columns=["product_id", "product_category_name"]
         ).assign(product_weight_g=100),
         "olist_customers_dataset.csv": pd.DataFrame(
-            customers, columns=["customer_id", "customer_state"]
-        ).assign(customer_unique_id="u", customer_zip_code_prefix="01000", customer_city="x"),
+            customers, columns=["customer_id", "customer_unique_id", "customer_state"]
+        ).assign(customer_zip_code_prefix="01000", customer_city="x"),
         "olist_order_reviews_dataset.csv": pd.DataFrame(
             reviews, columns=["order_id", "review_score", "review_creation_date"]
         ).assign(review_id="r", review_comment_message="não"),

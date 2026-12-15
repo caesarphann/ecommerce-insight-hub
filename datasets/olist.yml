@@ -18,14 +18,14 @@ files:
     columns: [product_id, product_category_name]
   customers:
     file: olist_customers_dataset.csv
-    columns: [customer_id, customer_state]
+    columns: [customer_id, customer_unique_id, customer_state]   # unique id used only to derive `repeat`; never published
   reviews:
     file: olist_order_reviews_dataset.csv
     columns: [order_id, review_score, review_creation_date]
   translation:
     file: product_category_name_translation.csv
     columns: [product_category_name, product_category_name_english]
-# Not read on purpose: geolocation (decision #4), payments (decision #10), customer_unique_id and zip codes (no personal ids).
+# Not read on purpose: geolocation (decision #4), payments (decision #10), zip codes and city (no personal ids).
 
 epoch: "2016-01-01"          # `day` = whole days since this date
 unknown_category: Unknown

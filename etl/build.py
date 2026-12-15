@@ -77,6 +77,11 @@ def transform(frames: dict[str, pd.DataFrame], cfg: dict[str, Any]) -> tuple[pd.
     for i, s in enumerate(cfg["stages"]):
         stage = stage.where(o[s["column"]].isna(), i)
     o["stage"] = stage.astype("Int64")
+    # Repeat flag (DECISIONS #22): 1 when the same customer placed an earlier order. The customer id is used
+    # here only and never published.
+    o = o.sort_values(["order_purchase_timestamp", "order_id"], kind="stable")
+    o["repeat"] = (o.groupby("customer_unique_id").cumcount() > 0).astype("Int64")
+    o = o.sort_index()
     # One review per order: the most recent (the raw data has a few orders with several).
     rv = frames["reviews"].copy()
     rv["review_score"] = pd.to_numeric(rv["review_score"], errors="raise")
@@ -95,7 +100,7 @@ def transform(frames: dict[str, pd.DataFrame], cfg: dict[str, Any]) -> tuple[pd.
     df["first"] = (df["order_item_id"] == df.groupby("order_id")["order_item_id"].transform("min")).astype(
         "int64"
     )
-    for c in ("deliv", "late", "review", "stage"):
+    for c in ("deliv", "late", "review", "stage", "repeat"):
         df[c] = df[c].where(df["first"] == 1, pd.NA).astype("Int64")
 
     # Lookups. Seller ids become rank codes by revenue; the id itself is never written.
@@ -126,6 +131,7 @@ def transform(frames: dict[str, pd.DataFrame], cfg: dict[str, Any]) -> tuple[pd.
             "late": df["late"],
             "review": df["review"],
             "stage": df["stage"],
+            "repeat": df["repeat"],
         }
     )
     out = out.sort_values(["day", "first"], ascending=[True, False], kind="stable").reset_index(drop=True)[
