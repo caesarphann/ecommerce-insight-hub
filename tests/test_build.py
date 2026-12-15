@@ -28,7 +28,7 @@ def test_grain_and_first_rows(built):
 def test_order_level_only_on_first_rows(built):
     out = built[2]
     later = out[out["first"] == 0]
-    assert later[["deliv", "late", "review", "stage"]].isna().all().all()
+    assert later[["deliv", "late", "review", "stage", "repeat"]].isna().all().all()
     assert out.loc[out["first"] == 1, "stage"].notna().all()
 
 
@@ -125,11 +125,13 @@ def test_build_outputs_and_no_ids(built, tmp_path):
         "late",
         "review",
         "stage",
+        "repeat",
     }
     blob = (tmp_path / "orders.json").read_text() + (tmp_path / "meta.json").read_text()
-    for needle in ("o1", '"c1"', "s001", "p1", "geolocation"):
+    for needle in ("o1", '"c1"', '"u1"', "s001", "p1", "geolocation"):
         assert f'"{needle}"' not in blob
     assert meta["revenue_cents"] == sum(data["cols"]["price"])
+    assert meta["metrics"]["revenue"]["label"] == "Revenue"
 
 
 def test_cli_build_zip_and_delete(built, tmp_path, capsys):
@@ -163,3 +165,13 @@ def test_profile_prints_aggregates_only(built, tmp_path, capsys):
     out = capsys.readouterr().out
     assert "Window headline numbers" in out and "aggregates only" in out
     assert "seller_id" not in out and "order_id" not in out
+
+
+def test_repeat_flag_marks_later_order_of_same_customer(built):
+    out = built[2] if len(built) > 2 else None
+    assert out is not None
+    first = out[out["first"] == 1]
+    assert first["repeat"].isin([0, 1]).all()
+    assert 0 < first["repeat"].mean() < 1  # some repeat, some not
+    # In the fixture customers pair up (u{i//2}), so repeat orders can be at most half of all orders.
+    assert first["repeat"].sum() <= len(first) / 2 + 1

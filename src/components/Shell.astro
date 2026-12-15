@@ -1,5 +1,5 @@
 ---
-// Page frame: header with theme pill, page switch and footer credit. Charts and filters arrive in Milestone 4.
+// Page frame: header with theme pill, page switch and footer credit. Includes the filter bar.
 interface Props { page: 'summary' | 'explorer'; title: string; lede: string }
 const { page, title, lede } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -24,6 +24,7 @@ const hubPage = base.endsWith('/live/') ? base.slice(0, -'live/'.length) : null;
         <a href={`${base}explorer/`} aria-current={page === 'explorer' ? 'page' : undefined}>Analyst Explorer</a>
       </nav>
     </div>
+    <div id="filterbar" class="bar fbar" role="region" aria-label="Active filters"></div>
   </div>
   <slot />
   <footer>
@@ -48,4 +49,6 @@ const hubPage = base.endsWith('/live/') ? base.slice(0, -'live/'.length) : null;
     paint();
   });
   paint();
+  // Filters live in the URL: carry them across the page switch (the store also keeps these links current).
+  if (location.search) document.querySelectorAll<HTMLAnchorElement>('nav.switch a').forEach((a) => { a.search = location.search; });
 </script>

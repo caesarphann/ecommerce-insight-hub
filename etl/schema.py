@@ -18,7 +18,10 @@ ORDER_COLS = [
     "late",
     "review",
     "stage",
+    "repeat",
 ]
+
+ORDER_LEVEL = ["deliv", "late", "review", "stage", "repeat"]
 
 
 def schema(n_cat: int, n_state: int, n_seller: int, n_status: int, n_stage: int) -> pa.DataFrameSchema:
@@ -40,13 +43,14 @@ def schema(n_cat: int, n_state: int, n_seller: int, n_status: int, n_stage: int)
             "late": pa.Column("Int64", pa.Check.isin([0, 1]), **nullable),
             "review": pa.Column("Int64", pa.Check.in_range(1, 5), **nullable),
             "stage": pa.Column("Int64", pa.Check.in_range(0, n_stage - 1), **nullable),
+            "repeat": pa.Column("Int64", pa.Check.isin([0, 1]), **nullable),
         },
         strict=True,
         ordered=True,
         checks=[
             # Order-level measures exist on first rows only (decision #3).
             pa.Check(
-                lambda df: df.loc[df["first"] == 0, ["deliv", "late", "review", "stage"]].isna().all().all(),
+                lambda df: df.loc[df["first"] == 0, ORDER_LEVEL].isna().all().all(),
                 error="order-level measure on a non-first row",
             ),
             pa.Check(

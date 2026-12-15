@@ -1,0 +1,28 @@
+// Loads the compact order-item table once and exposes typed column arrays (SPEC data model, decisions #3, #13).
+const files = import.meta.glob('../data/*.json', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
+
+export interface MetricDef { label: string; definition: string; format: string; better: 'higher' | 'lower' }
+export interface Meta {
+  dataset: string; built: string; source: string; license: string; rows: number; orders: number; epoch: string;
+  lookups: { cat: string[]; state: string[]; seller: string[]; status: string[]; stage: string[] };
+  months: { months: string[]; orders: number[]; partial: boolean[]; window: [string, string] | null };
+  metrics: Record<string, MetricDef>;
+}
+type Col = (number | null)[];
+export interface Cols {
+  day: Col; cat: Col; state: Col; seller: Col; status: Col; price: Col; freight: Col; first: Col;
+  deliv: Col; late: Col; review: Col; stage: Col; repeat?: Col; // repeat is absent in files built before Milestone 4
+}
+export interface Data { meta: Meta; n: number; cols: Cols }
+
+export class DataMissing extends Error {}
+
+export async function loadData(): Promise<Data> {
+  const ordersUrl = files['../data/orders.json'];
+  const metaUrl = files['../data/meta.json'];
+  if (!ordersUrl || !metaUrl) throw new DataMissing('orders.json or meta.json is not in src/data');
+  const [o, m] = await Promise.all([fetch(ordersUrl), fetch(metaUrl)]);
+  if (!o.ok || !m.ok) throw new Error(`Data request failed (${o.status}/${m.status})`);
+  const orders = (await o.json()) as { n: number; cols: Cols };
+  return { meta: (await m.json()) as Meta, n: orders.n, cols: orders.cols };
+}
