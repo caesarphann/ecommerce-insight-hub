@@ -1,0 +1,11 @@
+# Order funnel (DECISIONS #22). An order is the "opportunity"; "closed won" = delivered on time and reviewed 4 or 5 stars.
+# Every step counts `first` rows only and is a subset of the step above, so step-to-step conversion is well defined.
+# Exits (shown beside the funnel, not as steps): canceled and unavailable orders.
+steps:
+  - {name: Ordered,   rule: every order}
+  - {name: Approved,  rule: stage >= approved}
+  - {name: Shipped,   rule: stage >= shipped}
+  - {name: Delivered, rule: stage = delivered}
+  - {name: On time,   rule: delivered and late = 0}
+  - {name: Happy,     rule: on time and review score 4 or 5}   # closed won
+exits: [canceled, unavailable]

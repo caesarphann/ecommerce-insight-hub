@@ -1,4 +1,4 @@
-# SPEC: E-Commerce Insight Hub (Project 2, DRAFT v2 for CP approval, interview done 2026-12-15)
+# SPEC: E-Commerce Insight Hub (Project 2, v3: KPIs and pages proposed after data profiling, Milestone 3)
 
 Status: draft. Items marked **[PENDING]** need CP's answer (see DECISIONS.md "Pending").
 Sessions are numbered across the portfolio (Project 1 ended at Session 7).
@@ -12,11 +12,11 @@ Sessions are numbered across the portfolio (Project 1 ended at Session 7).
 **User flows**
 1. Land on **Executive summary**: 6 KPI tiles with change vs previous month, plus 3 or 4 rule-based insights.
 2. Click any bar, slice or map cell on any chart: every other chart and tile re-filters. A filter bar shows the active chips; **Reset** clears all (also Esc).
-3. Switch tabs. **Fixed:** Executive summary and Analyst Explorer. **To be decided after data profiling (#9):** any other pages (candidates from draft v1: Trends, Funnel, MoM variance, KPIs). If MoM variance is kept it stays last (P1 #27). Filters persist across tabs and live in the URL.
+3. Switch tabs. **Five pages (DECISIONS #21, #22):** Executive summary, Delivery & experience, Order funnel, Products & regions, Analyst Explorer. Filters persist across tabs and live in the URL, so a filtered view can be shared as a link. No MoM-variance page (the change chips cover it).
 4. **Analyst Explorer** (replaces Drill-down): sortable table of orders or sellers under the current filters, with CSV-free "copy link" to the filtered view.
 5. Empty filter result shows "No orders match these filters." on every chart, table and tile.
 
-**MVP scope (in):** Executive summary, Analyst Explorer, any further pages chosen after profiling, the filter bar, light/dark theme pill (colours consistent with the existing hub thumbnail), footer credits. **Desktop-first; mobile is not a goal (#11).**
+**MVP scope (in):** the five pages above, the filter bar, light/dark theme pill (colours consistent with the existing hub thumbnail), footer credits, about 5 rule-based insights (#21). **Desktop-first; mobile is not a goal (#11).** **Optional extra:** new vs returning customers (needs a `repeat` flag, #22).
 **Out (#10):** geographic map (geography stays customer state as a bar or tile grid), live or scheduled refresh (static project), runtime LLM, user accounts, analytics. **Assumed out, unconfirmed:** payments analysis. **Assumed in only if small, unconfirmed:** rule-based insight text.
 
 ## Part 2: Technical
@@ -36,8 +36,8 @@ Browser: load `orders.json` once -> crossfilter2 dimensions per field -> each ch
 | `deliv`, `late`, `review`, `stage` | order-level: delivery days, late flag, review score 1 to 5, furthest funnel stage reached; **set only on `first` rows**, else null |
 
 Rules that follow: Revenue sums `price` over all rows. Orders = count of `first` rows. Order-level measures use `first` rows only, so a filtered view never double-counts an order. Cost: filtering by category or seller attributes an order to its first item; documented on the page. **Avg order value** is exact unfiltered and approximate under category or seller filters (verify the size of the gap on real data).
-Funnel: created, approved, shipped (carrier date), delivered; canceled and unavailable shown as exits.
-MoM window: first and last full months only (expected about Jan 2017 to Aug 2018; **verify**, 2016 and Sep to Oct 2018 look sparse). Excluded months stay in Trends with a "partial" mark.
+Funnel (`config/funnel.yml`): Ordered, Approved, Shipped, Delivered, On time, Happy (4 or 5 stars); canceled and unavailable shown as exits. An order is the opportunity and Happy is "closed won". Every funnel chart cross-filters like the rest.
+MoM window: **Feb 2017 to Aug 2018** (measured, #19; Jan 2017 has 789 orders, about 18% of the median month, so it counts as partial). Partial months stay in the trend charts with a "partial" mark.
 Insights: rules in `config/insights.yml`, run in the pipeline for every month pair (reuse Project 1 `etl/insights.py` pattern), tests per rule. They describe the unfiltered data. [OPEN: should they react to filters? Default no.]
 
 **Success criteria (#11):** first view under 3 s; click-to-redraw under 100 ms; totals reconcile with source and metric definitions shown on the page; light and dark themes consistent with the hub thumbnail; live on the hub with a working card and real screenshot thumbnail.
@@ -60,3 +60,15 @@ Insights: rules in `config/insights.yml`, run in the pipeline for every month pa
 - **Hub repo not readable from these sessions:** hub rules come from Project 1 citations; hub docs get updated in a hub session.
 - **Over-complication to avoid:** no map, no payments, no runtime insights, no scheduled refresh (static dataset).
 - Assumptions: month edges, file size, AOV gap, 15 sellers enough. All verified on real data in Milestone 2.
+
+## Pages and KPIs (Milestone 3, approved by CP 2026-12-15; see DECISIONS #21, #22)
+Real-data facts behind them: late rate 6.8% overall but 12.4% in Nov 2017 and 14 to 19% in Feb to Mar 2018; late orders average 2.27 stars vs 4.29 on time; SP is 38% of revenue and the north and northeast are slower; top 15 sellers hold only 17.5% of revenue; cancellations 0.46%.
+**KPI tiles (Executive summary):** Revenue, Orders, Avg order value, Late delivery rate, Avg delivery days, Avg review score. Each shows the change vs the previous full month (rates in percentage points).
+| Page | Content |
+| --- | --- |
+| Executive summary | 6 tiles, monthly revenue and orders trend, top categories, revenue by state, insights |
+| Delivery & experience | Late rate by month, delivery-day buckets vs review score, late vs on-time reviews, states by late rate and days |
+| Order funnel | Six-step funnel with step-to-step conversion and the share lost to canceled or unavailable; conversion by month, state and category; click any bar and the whole funnel re-filters |
+| Products & regions | Category ranking (74 categories), states, weekday pattern, freight share; optional new vs returning customers |
+| Analyst Explorer | Sortable table by category, state, seller or month; sellers appear only here |
+Notes: the dataset has no sales pipeline, so the funnel is the order lifecycle plus delivery and satisfaction. The first four steps are close to flat (99.0% shipped, 97.8% delivered); the On time and Happy steps carry the drop-off and the interesting filters (month, state, category).
