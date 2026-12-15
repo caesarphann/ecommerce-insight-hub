@@ -5,7 +5,7 @@
 Milestone 3 complete (profile merged in PR 2; SPEC, metrics, funnel config and DECISIONS #21, #22 in the follow-up PR). Next: Milestone 4 (dashboard core: crossfilter store, filter bar, reset, URL state, Executive summary) in a NEW thread. Start of M4 also adds the optional `repeat` flag to the ETL and a re-run on CP's PC.
 
 ## 2. Recently modified files
-`docs/SPEC.md` (v3), `config/metrics.yml` (6 KPIs plus freight share and returning share), `config/funnel.yml` (new), `DECISIONS.md` (#21, #22), `etl/profile.py` and tests (PR 2).
+`docs/SPEC.md` (v3), `config/metrics.yml` (6 KPIs plus freight share and returning share), `config/funnel.yml` (new; funnel ends at Delivered, #23), `DECISIONS.md` (#21, #22, #23), `etl/profile.py` and tests (PR 2).
 
 ## 3. Active bugs / blockers
 - AOV is approximate under category or seller filters (no order id in the data); the page shows "≈". Measured inflation 3 to 21% by category.

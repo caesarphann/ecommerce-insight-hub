@@ -36,7 +36,7 @@ Browser: load `orders.json` once -> crossfilter2 dimensions per field -> each ch
 | `deliv`, `late`, `review`, `stage` | order-level: delivery days, late flag, review score 1 to 5, furthest funnel stage reached; **set only on `first` rows**, else null |
 
 Rules that follow: Revenue sums `price` over all rows. Orders = count of `first` rows. Order-level measures use `first` rows only, so a filtered view never double-counts an order. Cost: filtering by category or seller attributes an order to its first item; documented on the page. **Avg order value** is exact unfiltered and approximate under category or seller filters (verify the size of the gap on real data).
-Funnel (`config/funnel.yml`): Ordered, Approved, Shipped, Delivered, On time, Happy (4 or 5 stars); canceled and unavailable shown as exits. An order is the opportunity and Happy is "closed won". Every funnel chart cross-filters like the rest.
+Funnel (`config/funnel.yml`, #23): Ordered, Approved, Shipped, Delivered. An order is the opportunity and Delivered is "closed won"; canceled and unavailable are "lost"; the rest are still open. On-time and 4-5 star rates of the won orders sit in a separate quality strip, not in the funnel. Every funnel chart cross-filters like the rest.
 MoM window: **Feb 2017 to Aug 2018** (measured, #19; Jan 2017 has 789 orders, about 18% of the median month, so it counts as partial). Partial months stay in the trend charts with a "partial" mark.
 Insights: rules in `config/insights.yml`, run in the pipeline for every month pair (reuse Project 1 `etl/insights.py` pattern), tests per rule. They describe the unfiltered data. [OPEN: should they react to filters? Default no.]
 
@@ -68,7 +68,7 @@ Real-data facts behind them: late rate 6.8% overall but 12.4% in Nov 2017 and 14
 | --- | --- |
 | Executive summary | 6 tiles, monthly revenue and orders trend, top categories, revenue by state, insights |
 | Delivery & experience | Late rate by month, delivery-day buckets vs review score, late vs on-time reviews, states by late rate and days |
-| Order funnel | Six-step funnel with step-to-step conversion and the share lost to canceled or unavailable; conversion by month, state and category; click any bar and the whole funnel re-filters |
+| Order funnel | Four-step funnel (Ordered to Delivered = closed won) with step-to-step conversion, lost and still-open shares, and a quality strip (on time, rated 4-5) for the won orders; conversion by month, state and category; click any bar and the whole funnel re-filters |
 | Products & regions | Category ranking (74 categories), states, weekday pattern, freight share; optional new vs returning customers |
 | Analyst Explorer | Sortable table by category, state, seller or month; sellers appear only here |
-Notes: the dataset has no sales pipeline, so the funnel is the order lifecycle plus delivery and satisfaction. The first four steps are close to flat (99.0% shipped, 97.8% delivered); the On time and Happy steps carry the drop-off and the interesting filters (month, state, category).
+Notes: the dataset has no sales pipeline, so the funnel is the order lifecycle plus delivery and satisfaction. The funnel is close to flat overall (99.0% shipped, 97.8% delivered), so its value is in the filters: conversion by month, state, category and seller, and the lost and still-open shares. Orders from the last weeks of the window can still be open.
