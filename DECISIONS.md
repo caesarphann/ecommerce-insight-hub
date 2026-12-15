@@ -96,3 +96,7 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 ### #18 `six` added to requirements (kaggle 2.2.5 omits it)
 - 2026-12-15 · `import kaggle` fails with "No module named 'six'" on a clean install of kaggle 2.2.5 (found when CP ran `--kaggle` on Windows). Pinned `six` in `requirements.txt` as a runtime dependency of the approved `kaggle` package, not a new feature dependency. `acquire.py` also accepts a saved token file in `~/.kaggle` (outside the repo).
 - Why: unblock the token route. Rule: tell CP; remove the pin if a later `kaggle` release declares it.
+
+### #19 Milestone 2 real-data result
+- 2026-12-15 · CP ran `python -m etl build --kaggle` (Windows, Python 3.13 venv): 112,650 order-item rows, 98,666 orders, `orders.json` 4.10 MB raw / 0.70 MB gzipped (under the 3 MB budget; #13 stays: file in git later, not R2). Full-month window 2017-02 to 2018-08; 2017-01 is flagged partial by the 20%-of-median rule, which differs from the spec's expected Jan 2017 start.
+- Why: first real numbers. Rule: window rule and threshold stay in config; revisit in Milestone 3 with CP. The Kaggle token route works end to end with `KAGGLE_API_TOKEN` stored as a Windows user variable (outside any repo).
