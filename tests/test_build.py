@@ -131,6 +131,7 @@ def test_build_outputs_and_no_ids(built, tmp_path):
     for needle in ("o1", '"c1"', '"u1"', "s001", "p1", "geolocation"):
         assert f'"{needle}"' not in blob
     assert meta["revenue_cents"] == sum(data["cols"]["price"])
+    assert meta["metrics"]["revenue"]["label"] == "Revenue"
 
 
 def test_cli_build_zip_and_delete(built, tmp_path, capsys):

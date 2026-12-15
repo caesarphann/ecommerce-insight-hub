@@ -1,9 +1,32 @@
 ---
 import Base from '../layouts/Base.astro';
 import Shell from '../components/Shell.astro';
+const charts = [
+  { id: 'trend', title: 'Revenue and orders by month', wide: true },
+  { id: 'cat', title: 'Top categories by revenue', wide: false },
+  { id: 'state', title: 'Revenue by customer state', wide: false },
+];
 ---
 <Base title="Executive summary · E-Commerce Insight Hub">
-  <Shell page="summary" title="E-Commerce Insight Hub" lede="Executive summary. KPI tiles and linked charts arrive in a later milestone.">
-    <p class="note">No orders match these filters.</p>
+  <Shell page="summary" title="E-Commerce Insight Hub" lede="Executive summary. Click any bar to filter every tile and chart.">
+    <p id="status" class="note">Loading data…</p>
+    <div id="app" hidden>
+      <section class="tiles" id="tiles" aria-label="Key figures"></section>
+      <p class="mut sm" id="tile-note"></p>
+      <section class="grid">
+        {charts.map((c) => (
+          <div class={`card${c.wide ? ' wide' : ''}`}>
+            <h2>{c.title}</h2>
+            <div class="chartwrap">
+              <div class="chart" id={`c-${c.id}`} role="img" aria-label={c.title}></div>
+              <p class="note empty" id={`e-${c.id}`} hidden>No orders match these filters.</p>
+            </div>
+          </div>
+        ))}
+      </section>
+      <details class="defs"><summary>Metric definitions</summary><dl id="defs"></dl></details>
+      <p class="mut sm" id="perf"></p>
+    </div>
   </Shell>
 </Base>
+<script>import '../scripts/summary';</script>

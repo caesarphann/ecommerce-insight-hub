@@ -197,6 +197,7 @@ def build(zip_path: Path, out_dir: Path, source: str) -> dict[str, Any]:
         "lookups": lookups,
         "months": mw,
         "revenue_cents": int(out["price"].sum()),
+        "metrics": config.metrics(),  # labels and definitions shown on the page come from config/metrics.yml
     }
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     return {
