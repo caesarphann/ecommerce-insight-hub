@@ -1,0 +1,154 @@
+import json
+
+import pandas as pd
+import pytest
+
+from etl import config
+from etl.__main__ import main
+from etl.build import build, month_window, read_zip, transform
+from tests.fakedata import make_zip
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory):
+    z = make_zip(tmp_path_factory.mktemp("raw") / "fake.zip")
+    cfg = config.dataset()
+    out, lookups = transform(read_zip(z, cfg), cfg)
+    return z, cfg, out, lookups
+
+
+def test_grain_and_first_rows(built):
+    z, cfg, out, _ = built
+    frames = read_zip(z, cfg)
+    assert len(out) == len(frames["items"])
+    orders_with_items = frames["items"]["order_id"].nunique()
+    assert int(out["first"].sum()) == orders_with_items  # Orders = count of first rows
+
+
+def test_order_level_only_on_first_rows(built):
+    out = built[2]
+    later = out[out["first"] == 0]
+    assert later[["deliv", "late", "review", "stage"]].isna().all().all()
+    assert out.loc[out["first"] == 1, "stage"].notna().all()
+
+
+def test_money_in_cents_and_reconciles(built):
+    z, cfg, out, _ = built
+    items = read_zip(z, cfg)["items"]
+    assert out["price"].sum() == round(items["price"].astype(float).sum() * 100)
+    assert out["freight"].sum() == round(items["freight_value"].astype(float).sum() * 100)
+
+
+def test_late_and_delivery_days(built):
+    out = built[2]
+    delivered = out[(out["first"] == 1) & out["deliv"].notna()]
+    assert (delivered["deliv"] >= 3).all()
+    assert set(delivered["late"].dropna().unique()) <= {0, 1}
+    assert out.loc[out["deliv"].isna() & (out["first"] == 1), "late"].isna().all()
+
+
+def test_latest_review_wins(built):
+    z, cfg, _, _ = built
+    fr = read_zip(z, cfg)
+    oid = fr["items"]["order_id"].iloc[0]
+    fr["orders"] = fr["orders"][fr["orders"]["order_id"] == oid]
+    fr["items"] = fr["items"][fr["items"]["order_id"] == oid]
+    fr["reviews"] = pd.DataFrame(
+        {
+            "order_id": [oid, oid],
+            "review_score": ["5", "2"],
+            "review_creation_date": ["2018-01-01 00:00:00", "2018-02-01 00:00:00"],
+        }
+    )
+    out, _ = transform(fr, cfg)
+    assert out.loc[out["first"] == 1, "review"].iloc[0] == 2
+
+
+def test_sellers_are_codes_only(built):
+    _, cfg, out, lookups = built
+    assert len(lookups["seller"]) == cfg["seller_top_n"] + 1
+    assert lookups["seller"][-1] == cfg["other_seller_label"]
+    assert not any(s.startswith("s0") for s in lookups["seller"])
+    assert out["seller"].max() == cfg["seller_top_n"]  # 20 fake sellers -> some are "Other"
+
+
+def test_categories_translated_with_unknown_last(built):
+    lookups = built[3]
+    assert "health_beauty" in lookups["cat"]
+    assert lookups["cat"][-1] == "Unknown"
+    assert "sem_traducao" in lookups["cat"]  # untranslated names are kept, not dropped
+
+
+def test_month_window_excludes_sparse_edges(built):
+    _, cfg, out, _ = built
+    mw = month_window(out, cfg)
+    assert mw["months"][0] == "2016-09" and mw["partial"][0] is True
+    assert mw["months"][-1] == "2018-10" and mw["partial"][-1] is True
+    assert mw["window"] == ["2017-01", "2018-06"]
+
+
+def test_unknown_status_fails(built, tmp_path):
+    z, cfg, _, _ = built
+    fr = read_zip(z, cfg)
+    fr["orders"].loc[0, "order_status"] = "teleported"
+    with pytest.raises(ValueError, match="teleported"):
+        transform(fr, cfg)
+
+
+def test_missing_file_fails(tmp_path):
+    import zipfile
+
+    bad = tmp_path / "bad.zip"
+    with zipfile.ZipFile(bad, "w") as zf:
+        zf.writestr("other.csv", "a\n1\n")
+    with pytest.raises(FileNotFoundError):
+        read_zip(bad, config.dataset())
+
+
+def test_build_outputs_and_no_ids(built, tmp_path):
+    z = built[0]
+    rep = build(z, tmp_path, "test")
+    data = json.loads((tmp_path / "orders.json").read_text())
+    meta = json.loads((tmp_path / "meta.json").read_text())
+    assert data["n"] == rep["rows"] == meta["rows"]
+    assert "CC BY-NC-SA 4.0" in data["license"]
+    assert set(data["cols"]) == {
+        "day",
+        "cat",
+        "state",
+        "seller",
+        "status",
+        "price",
+        "freight",
+        "first",
+        "deliv",
+        "late",
+        "review",
+        "stage",
+    }
+    blob = (tmp_path / "orders.json").read_text() + (tmp_path / "meta.json").read_text()
+    for needle in ("o1", '"c1"', "s001", "p1", "geolocation"):
+        assert f'"{needle}"' not in blob
+    assert meta["revenue_cents"] == sum(data["cols"]["price"])
+
+
+def test_cli_build_zip_and_delete(built, tmp_path, capsys):
+    z = tmp_path / "copy.zip"
+    z.write_bytes(built[0].read_bytes())
+    out = tmp_path / "out"
+    assert main(["build", "--zip", str(z), "--out", str(out), "--delete-zip"]) == 0
+    assert not z.exists() and (out / "orders.json").exists()
+    assert "zip deleted" in capsys.readouterr().out
+
+
+def test_kaggle_needs_env_token(monkeypatch):
+    from etl.acquire import kaggle_zip
+
+    for k in ("KAGGLE_API_TOKEN", "KAGGLE_USERNAME", "KAGGLE_KEY"):
+        monkeypatch.delenv(k, raising=False)
+    with pytest.raises(SystemExit, match="KAGGLE_API_TOKEN"), kaggle_zip("x/y"):
+        pass
+
+
+def test_date_math_sanity():
+    assert (pd.Timestamp("2017-01-01") - pd.Timestamp(config.dataset()["epoch"])).days == 366

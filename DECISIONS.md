@@ -79,3 +79,16 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 - 2026-12-15 · Built the empty shell: Astro pages (Executive summary, Analyst Explorer, 404), theme pill, privacy files, `wrangler.jsonc` (`workers_dev: false`, `preview_urls: false`, `previews: {}`, Worker `ecommerce-insight-hub`), CI (ruff, `etl check`, pytest, astro check, build, privacy grep), and an `etl check` command with config validation. Base path `/dashboards/ecommerce-insight-hub/live/` (assumed to mirror Project 1; hub binding is Milestone 6).
 - Why: SPEC milestone 1. Rule: only astro, typescript, @astrojs/check, @types/node, wrangler and PyYAML, pytest, ruff are installed now; `echarts` and `crossfilter2` (approved #12) are added when first used, pandas stack in Milestone 2.
 - Guard: `.gitignore` blocks `/src/data/orders.json`, `*.csv`, `*.zip`, `*.parquet`, `kaggle.json` and `.env*` (licence caution #14). Remove the `orders.json` line only after CP confirms the licence. Kaggle token is only an env var (`.env.example` names a placeholder; confirm the variable name against current Kaggle docs in Milestone 2).
+
+## 2026-12-15 PT · Session 12: Milestone 2 (ETL)
+
+### #16 ETL design and outputs
+- 2026-12-15 · `python -m etl build (--zip <path> | --kaggle) [--out DIR] [--delete-zip]`. Reads only the configured CSV columns straight from the zip (nothing is extracted to disk); the Kaggle path downloads into a temp folder that is deleted on exit. Writes `orders.json` (columnar, with licence notice) and `meta.json` (lookups, month window, row and order counts, build date). pandera validates ranges and that order-level measures sit only on `first` rows.
+- Why: SPEC milestone 2 and #3, #4, #13. Rules: all file names, columns, status list, stages, seller top-N and the partial-month ratio live in `datasets/olist.yml`; an unlisted status or category-less file fails the build. Sellers become rank codes ("Seller 1..15", "Other sellers"); customer ids, zip codes, geolocation and payments are never read.
+- Definitions chosen (shown on the page later): `late` = delivered date later than the estimated date (by calendar day); `deliv` = whole days from purchase to delivery; `review` = latest review per order; `stage` = furthest funnel stage with a timestamp (created, approved, shipped, delivered); orders with no items drop out (no revenue row).
+- Month window (#6): a month is partial when its orders are under 20% of the median month; the window is the longest run of full months. Fake data only so far; real window to be reported.
+
+### #17 Kaggle token variable and `.gitignore` guard
+- 2026-12-15 · The installed `kaggle` 2.x package reads `KAGGLE_API_TOKEN` (also legacy `KAGGLE_USERNAME` + `KAGGLE_KEY`); `.env.example` now says so. The `--kaggle` path is untested against the real service: only the missing-token error is tested. `kagglehub` (CP's snippet) is NOT used; only the approved `kaggle` package is.
+- `orders.json` and `meta.json` stay git-ignored (licence caution #14). Added pinned deps `pandas`, `pandera`, `pyarrow`, `kaggle` (all approved in #12).
+- Insight rules (`insights.json`) not built: still unconfirmed (#10).
