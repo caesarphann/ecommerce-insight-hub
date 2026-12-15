@@ -129,6 +129,12 @@ def run(src: Path) -> None:
         pd.DataFrame({"reached": reached, "pct_of_created": (reached / reached.iloc[0] * 100).round(2)}),
     )
 
+    xt = pd.crosstab(
+        first["status"].map(lambda i: lk["status"][int(i)]),
+        first["stage"].map(lambda i: lk["stage"][int(i)]),
+    ).reindex(columns=lk["stage"], fill_value=0)
+    _t("Check: order_status (rows) vs furthest timestamp stage (columns), all orders", xt)
+
     # Delivery and reviews
     d = delivered["deliv"].astype(int)
     buckets = pd.cut(d, [-1, 7, 14, 21, 30, 10_000], labels=["0-7", "8-14", "15-21", "22-30", "31+"])
