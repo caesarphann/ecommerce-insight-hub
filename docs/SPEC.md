@@ -68,7 +68,7 @@ Real-data facts behind them: late rate 6.8% overall but 12.4% in Nov 2017 and 14
 | --- | --- |
 | Executive summary | 6 tiles, monthly revenue and orders trend, top categories, revenue by state, insights |
 | Delivery & experience | Late rate by month, delivery-day buckets vs review score, late vs on-time reviews, states by late rate and days |
-| Order funnel | Four-step funnel (Ordered to Delivered = closed won) with step-to-step conversion, lost and still-open shares, and a quality strip (on time, rated 4-5) for the won orders; conversion by month, state and category; click any bar and the whole funnel re-filters |
+| Order funnel | (Reworked, DECISIONS #30: trapezoid funnel with lost and still-open orders at each step on the side, plus a by-month table and trend of step shares.) Four-step funnel (Ordered to Delivered = closed won) with step-to-step conversion, lost and still-open shares, and a quality strip (on time, rated 4-5) for the won orders; conversion by month, state and category; click any bar and the whole funnel re-filters |
 | Products & regions | Category ranking (74 categories), states, weekday pattern, freight share; optional new vs returning customers |
-| Analyst Explorer | Sortable table by category, state, seller or month; sellers appear only here |
+| Analyst Explorer | (Reworked, DECISIONS #30) grouped filters, a measure switch and linked breakout charts by month, category, state, seller, delivery time and weekday; sellers appear only here |
 Notes: the dataset has no sales pipeline, so the funnel is the order lifecycle plus delivery and satisfaction. The funnel is close to flat overall (99.0% shipped, 97.8% delivered), so its value is in the filters: conversion by month, state, category and seller, and the lost and still-open shares. Orders from the last weeks of the window can still be open.

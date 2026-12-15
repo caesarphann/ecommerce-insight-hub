@@ -7,10 +7,12 @@ export interface Acc {
   rsum: number; rn: number; rep: number;
   /** Funnel (config/funnel.yml): orders approved, shipped, won, lost, still open; won orders with a review / rated 4-5. */
   ap: number; sh: number; won: number; lost: number; open: number; hn: number; hp: number;
+  /** Orders that stopped at Ordered, Approved, Shipped without being won: stopLost[i] canceled/unavailable, stopOpen[i] still open. */
+  stopLost: number[]; stopOpen: number[];
 }
 export const zero = (): Acc => ({
   rev: 0, fr: 0, ord: 0, dsum: 0, dn: 0, lsum: 0, ln: 0, rsum: 0, rn: 0, rep: 0,
-  ap: 0, sh: 0, won: 0, lost: 0, open: 0, hn: 0, hp: 0,
+  ap: 0, sh: 0, won: 0, lost: 0, open: 0, hn: 0, hp: 0, stopLost: [0, 0, 0], stopOpen: [0, 0, 0],
 });
 
 export type DimKey = 'month' | 'cat' | 'state' | 'seller' | 'bucket' | 'late' | 'wday';
@@ -122,8 +124,11 @@ export class Store {
       if (won) {
         a.won += s;
         if (r != null) { a.hn += s; if (r >= 4) a.hp += s; }
-      } else if (this.lostCode[st]) a.lost += s;
-      else if (this.openCode[st]) a.open += s;
+      } else {
+        const stop = sg < this.stApproved ? 0 : sg < this.stShipped ? 1 : 2;
+        if (this.lostCode[st]) { a.lost += s; (a.stopLost[stop] as number) += s; }
+        else if (this.openCode[st]) { a.open += s; (a.stopOpen[stop] as number) += s; }
+      }
     }
     return a;
   }
@@ -187,4 +192,6 @@ export class Store {
     });
   }
   syncLinks(): void { this.writeUrl(); }
+  /** Redraw subscribers without changing any filter (used by page-level controls such as the measure switch). */
+  refresh(): void { this.emit(); }
 }
