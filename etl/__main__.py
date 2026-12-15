@@ -2,7 +2,7 @@
 
   check    validate the YAML config
   profile  print aggregate-only stats from orders.json + meta.json (Milestone 3)
-  build    turn the Olist zip into src/data/orders.json + meta.json (--zip <path> or --kaggle)
+  build    turn the Olist zip into src/data/orders.json + meta.json + insights.json (--zip <path> or --kaggle)
 """
 from __future__ import annotations
 
@@ -34,7 +34,8 @@ def cmd_build(a: argparse.Namespace) -> int:
     print(f"rows {r['rows']:,} · orders {r['orders']:,} · orders.json {r['bytes']/1e6:.2f} MB "
           f"({r['gzip_bytes']/1e6:.2f} MB gzipped)")
     print(f"full-month window {r['window']} · partial months {r['partial_months']}")
-    print(f"wrote {out_dir}/orders.json and meta.json" + (" · zip deleted" if a.delete_zip else ""))
+    zipped = " · zip deleted" if a.delete_zip else ""
+    print(f"wrote {out_dir}/orders.json, meta.json and insights.json{zipped}")
     return 0
 
 

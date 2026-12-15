@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+import Shell from '../components/Shell.astro';
+import AppFrame from '../components/AppFrame.astro';
+import ChartCard from '../components/ChartCard.astro';
+---
+<Base title="Order funnel · E-Commerce Insight Hub">
+  <Shell page="funnel" title="Order funnel" lede="An order is the opportunity; Delivered is closed won. Click any bar below to see the funnel for that month, state or category.">
+    <AppFrame>
+      <p class="mut sm" id="recon"></p>
+      <section class="grid">
+        <div class="card">
+          <h2>Funnel</h2>
+          <div class="chartwrap">
+            <div class="chart short" id="c-steps" role="img" aria-label="Order funnel"></div>
+            <p class="note empty" id="e-steps" hidden>No orders match these filters.</p>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Step to step</h2>
+          <ul class="conv" id="conv"></ul>
+          <p class="mut sm">Won, lost and open come from the order status; Approved and Shipped from the timestamps (DECISIONS #24). Orders from the last weeks can still be open.</p>
+        </div>
+        <ChartCard id="month" title="Closed won rate by month" wide hint="Share of that month’s orders that were delivered. Dashed bars are partial months." />
+        <ChartCard id="state" title="Closed won rate by state" />
+        <ChartCard id="cat" title="Closed won rate by category" hint="The 15 categories with most orders, plus any you select." />
+      </section>
+    </AppFrame>
+  </Shell>
+</Base>
+<script>import '../scripts/funnel';</script>

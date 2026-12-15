@@ -1,9 +1,23 @@
 ---
 import Base from '../layouts/Base.astro';
 import Shell from '../components/Shell.astro';
+import AppFrame from '../components/AppFrame.astro';
 ---
 <Base title="Analyst Explorer · E-Commerce Insight Hub">
-  <Shell page="explorer" title="Analyst Explorer" lede="Sortable order table under the current filters. Arrives in a later milestone.">
-    <p class="note">No orders match these filters.</p>
+  <Shell page="explorer" title="Analyst Explorer" lede="Every measure for one grouping, under the current filters. Click a row to filter by it.">
+    <AppFrame tiles={false}>
+      <div class="xbar">
+        <label>Group by <select id="group"></select></label>
+        <button type="button" id="copy" class="reset">Copy link to this view</button>
+        <span class="mut sm" id="copy-msg" role="status"></span>
+      </div>
+      <p class="mut sm" id="count"></p>
+      <div class="tablewrap">
+        <table id="tbl" class="xtbl"></table>
+        <p class="note" id="empty" hidden>No orders match these filters.</p>
+      </div>
+      <p class="mut sm">Category and seller rows attribute each order to its first item, so Avg order value there is approximate (≈). Seller names are codes: the 15 biggest by revenue, then “Other sellers”.</p>
+    </AppFrame>
   </Shell>
 </Base>
+<script>import '../scripts/explorer';</script>

@@ -50,7 +50,7 @@ Insights: rules in `config/insights.yml`, run in the pipeline for every month pa
 | 2 | ETL: `python -m etl build` (`--zip` and optional `--kaggle`) | tests pass on a synthetic fixture; CP ran it once on the real data; output size, row count and sparse months reported; raw files deleted |
 | 3 | **Data profiling and page design:** profile real data, propose KPIs and extra pages | CP approves the KPI list and page list; SPEC and `config/metrics.yml` updated |
 | 4 | Dashboard core: crossfilter store, filter bar, reset, URL state, Executive summary | clicking filters every chart; totals match unfiltered KPIs; empty states shown; redraw time measured |
-| 5 | Analyst Explorer plus any approved extra pages (and small insight rules if kept) | pages reconcile with order count; rules tested |
+| 5 (built, Session 15) | Analyst Explorer plus any approved extra pages (and small insight rules if kept) | pages reconcile with order count; rules tested |
 | 6 | Publish: hub binding and card, real thumbnail, footer credits, README (source, licence, ShareAlike), `DATA_LICENSE.md` | live at the hub address; privacy headers present; CP signs off |
 
 ## Plan critique (risks, assumptions)

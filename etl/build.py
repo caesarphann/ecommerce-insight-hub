@@ -13,6 +13,7 @@ from typing import Any
 import pandas as pd
 
 from . import config
+from .insights import build_insights
 from .schema import ORDER_COLS, schema
 
 TS_COLS = [
@@ -170,6 +171,30 @@ def month_window(out: pd.DataFrame, cfg: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def funnel_config() -> dict[str, Any]:
+    """Step names and outcome lists from config/funnel.yml, copied into meta.json for the page."""
+    f = config.load_yaml("config/funnel.yml")
+    return {k: f[k] for k in ("steps", "won", "lost", "open", "quality")}
+
+
+def funnel_totals(out: pd.DataFrame, lookups: dict[str, list[str]]) -> dict[str, int]:
+    """Order counts per funnel step and outcome (DECISIONS #23, #24), used to reconcile the page."""
+    f = config.load_yaml("config/funnel.yml")
+    first = out[out["first"] == 1]
+    status = first["status"].map(lambda i: lookups["status"][int(i)])
+    stage = first["stage"].astype(int)
+    won = status.isin(f["won"])
+    names = lookups["stage"]
+    return {
+        "ordered": len(first),
+        "approved": int((stage >= names.index("approved")).sum()),
+        "shipped": int(((stage >= names.index("shipped")) | won).sum()),
+        "delivered": int(won.sum()),
+        "lost": int(status.isin(f["lost"]).sum()),
+        "open": int(status.isin(f["open"]).sum()),
+    }
+
+
 def to_columnar(out: pd.DataFrame) -> dict[str, list]:
     cols: dict[str, list] = {}
     for c in out.columns:
@@ -198,8 +223,12 @@ def build(zip_path: Path, out_dir: Path, source: str) -> dict[str, Any]:
         "months": mw,
         "revenue_cents": int(out["price"].sum()),
         "metrics": config.metrics(),  # labels and definitions shown on the page come from config/metrics.yml
+        "funnel": funnel_config(),
+        "funnel_totals": funnel_totals(out, lookups),
     }
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    ins = build_insights(out, lookups, cfg["epoch"], mw)
+    (out_dir / "insights.json").write_text(json.dumps(ins, indent=1), encoding="utf-8")
     return {
         "rows": meta["rows"],
         "orders": meta["orders"],

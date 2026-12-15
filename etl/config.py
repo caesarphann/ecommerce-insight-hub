@@ -35,3 +35,14 @@ def metrics() -> dict[str, Any]:
         if missing:
             raise ValueError(f"metric '{key}' is missing {missing}")
     return cfg
+
+
+def insights() -> dict[str, Any]:
+    cfg = load_yaml("config/insights.yml")
+    rules = cfg.get("rules")
+    needed = (
+        "revenue_move", "late_spike", "review_drop_with_late", "slower_delivery", "category_leader_change",
+    )
+    if not isinstance(rules, dict) or any(k not in rules for k in needed):
+        raise ValueError(f"config/insights.yml needs rules: {', '.join(needed)}")
+    return cfg
