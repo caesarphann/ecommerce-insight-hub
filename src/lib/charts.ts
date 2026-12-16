@@ -1,10 +1,10 @@
 // ECharts, modular build (smaller bundle). Colours are read from the CSS variables so light and dark stay in step.
 import * as echarts from 'echarts/core';
 import { BarChart, LineChart } from 'echarts/charts';
-import { GridComponent, TooltipComponent, LegendComponent } from 'echarts/components';
+import { GridComponent, TooltipComponent, LegendComponent, TitleComponent } from 'echarts/components';
 import { CanvasRenderer } from 'echarts/renderers';
 import type { DimKey, Store } from './store';
-echarts.use([BarChart, LineChart, GridComponent, TooltipComponent, LegendComponent, CanvasRenderer]);
+echarts.use([BarChart, LineChart, GridComponent, TooltipComponent, LegendComponent, TitleComponent, CanvasRenderer]);
 
 export type EOption = echarts.EChartsCoreOption;
 export const css = (name: string): string => getComputedStyle(document.documentElement).getPropertyValue(name).trim();

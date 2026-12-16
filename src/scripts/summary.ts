@@ -45,13 +45,23 @@ void startPage(['yoy', 'cat', 'ontime', 'pay', 'sellers'], (store: Store) => {
   let yoyYear = 0;
   let catRows: { code: number }[] = [];
   let payRows: { code: number }[] = [];
-  yoyChart.on('click', (p) => {
-    const i = idxOf(`${yoyYear}-${String((p as { dataIndex: number }).dataIndex + 1).padStart(2, '0')}`);
-    if (i >= 0) store.toggle('month', i);
-  });
+  // Line charts: a click anywhere in a month's column picks that month (not only on the dot).
+  const monthClick = (chart: ReturnType<typeof mount>, grids: number, pick: (n: number) => number | undefined): void => {
+    chart.getZr().on('click', (e: { offsetX: number; offsetY: number }) => {
+      for (let g = 0; g < grids; g++) {
+        const pt = [e.offsetX, e.offsetY];
+        if (!chart.containPixel({ gridIndex: g }, pt)) continue;
+        const n = chart.convertFromPixel({ xAxisIndex: g }, e.offsetX) as unknown as number;
+        const i = pick(Math.round(n));
+        if (i !== undefined && i >= 0) store.toggle('month', i);
+        return;
+      }
+    });
+  };
+  monthClick(yoyChart, 1, (n) => idxOf(`${yoyYear}-${String(n + 1).padStart(2, '0')}`));
   catChart.on('click', (p) => { const r = catRows[(p as { dataIndex: number }).dataIndex]; if (r) store.toggle('cat', r.code); });
   payChart.on('click', (p) => { const r = payRows[(p as { dataIndex: number }).dataIndex]; if (r) store.toggle('pay', r.code); });
-  ontimeChart.on('click', (p) => { const i = last12[(p as { dataIndex: number }).dataIndex]; if (i !== undefined) store.toggle('month', i); });
+  monthClick(ontimeChart, 2, (n) => last12[n]);
 
   // Notes that replace a chart when its comparison does not exist (YoY needs a complete month a year earlier).
   const note = (id: string): HTMLElement => {
@@ -212,21 +222,27 @@ void startPage(['yoy', 'cat', 'ontime', 'pay', 'sellers'], (store: Store) => {
     // 3. On-time delivery rate and review score by month.
     const ot = last12.map((i) => { const a = monthAcc(i); return a && a.ln ? (1 - a.lsum / a.ln) * 100 : null; });
     const rv = last12.map((i) => { const a = monthAcc(i); return a && a.rn ? a.rsum / a.rn : null; });
+    const dots = (v: (number | null)[]) => v.map((x, n) => ({ value: x, symbolSize: inScope(last12[n] as number) ? 10 : 5 }));
+    const cx = (i: number) => ({ type: 'category' as const, gridIndex: i, data: last12.map(short), ...axis, splitLine: { show: false }, axisTick: { show: false }, axisLabel: { color: p.mut, interval: 0, show: i === 1 } });
     ontimeChart.setOption({
-      ...sty, grid: { left: 48, right: 44, top: 32, bottom: 28 },
-      legend: { top: 0, right: 10, textStyle: { color: p.mut }, icon: 'roundRect' },
+      ...sty, axisPointer: { link: [{ xAxisIndex: 'all' }] },
+      grid: [{ left: 52, right: 16, top: 26, height: 108 }, { left: 52, right: 16, top: 176, height: 88 }],
+      title: [
+        { text: 'On-time rate', left: 52, top: 0, textStyle: { fontSize: 12, color: p.s1 } },
+        { text: 'Avg review score', left: 52, top: 150, textStyle: { fontSize: 12, color: p.s2 } },
+      ],
       tooltip: { trigger: 'axis', ...tip, formatter: (a: unknown) => {
         const i = (a as { dataIndex: number }[])[0]?.dataIndex ?? 0, m = last12[i] ?? 0;
         return tipHtml(monthLabel(months[m] ?? ''), [`On time ${ot[i] == null ? '–' : `${(ot[i] as number).toFixed(1)}%`}`, `Avg review ${rv[i] == null ? '–' : (rv[i] as number).toFixed(2)}`]);
       } },
-      xAxis: { type: 'category', data: last12.map(short), ...axis, splitLine: { show: false }, axisLabel: { color: p.mut, interval: 0 } },
+      xAxis: [cx(0), cx(1)],
       yAxis: [
-        { type: 'value', scale: true, ...axis, axisLabel: { color: p.mut, formatter: (v: number) => `${v.toFixed(0)}%` } },
-        { type: 'value', scale: true, ...axis, splitLine: { show: false }, axisLabel: { color: p.mut, formatter: (v: number) => v.toFixed(2) } },
+        { type: 'value', scale: true, gridIndex: 0, ...axis, axisLabel: { color: p.mut, formatter: (v: number) => `${v.toFixed(0)}%` } },
+        { type: 'value', scale: true, gridIndex: 1, ...axis, axisLabel: { color: p.mut, formatter: (v: number) => v.toFixed(2) } },
       ],
       series: [
-        { type: 'line', name: 'On-time rate', data: ot.map((v, n) => ({ value: v, symbolSize: inScope(last12[n] as number) ? 10 : 5 })), symbol: 'circle', lineStyle: { color: p.s1, width: 2.5 }, itemStyle: { color: p.s1 } },
-        { type: 'line', name: 'Avg review (right)', yAxisIndex: 1, data: rv.map((v, n) => ({ value: v, symbolSize: inScope(last12[n] as number) ? 10 : 5 })), symbol: 'circle', lineStyle: { color: p.s2, width: 2.5 }, itemStyle: { color: p.s2 } },
+        { type: 'line', name: 'On-time rate', xAxisIndex: 0, yAxisIndex: 0, data: dots(ot), symbol: 'circle', lineStyle: { color: p.s1, width: 2.5 }, itemStyle: { color: p.s1 } },
+        { type: 'line', name: 'Avg review', xAxisIndex: 1, yAxisIndex: 1, data: dots(rv), symbol: 'circle', lineStyle: { color: p.s2, width: 2.5 }, itemStyle: { color: p.s2 } },
       ],
     } as EOption, true);
 
