@@ -259,3 +259,6 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 ### #49 Publish plan approved (CP, 2026-12-15 PT)
 - CP said yes to: commit `orders.json`, `meta.json`, `insights.json` (public project, #36; licence line in README, credit to Olist with the dataset URL); keep noindex and robots.txt; hide the Finance tab until built; point the hub card at the dashboard (hub repo, separate PR).
 - Done here: `.gitignore` no longer ignores `src/data/orders.json`; Finance removed from the tab bar. Still needed: CP runs `python -m etl build --kaggle` and commits the three files (this session has no Kaggle token and no data); hub card PR in the hub repo.
+
+### #50 Tab order (CP, 2026-12-15 PT; refines #49)
+- Executive summary, Operations, Finance (hidden until built), Analyst Explorer. Changed in `src/components/Shell.astro` only.

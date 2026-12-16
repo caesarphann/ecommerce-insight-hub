@@ -8,7 +8,7 @@ Rebuild plan (#37), milestone 3 of 6 built: Executive summary (headline, Needs a
 `src/scripts/summary.ts`, `src/pages/index.astro`, `src/lib/attention.ts` (+ `attention.test.ts`), `config/attention.yml`, `src/lib/store.ts` (payment dimension, `slices`), `src/lib/{data,compare}.ts`, `src/styles/dashboard.css`, `etl/{config,build}.py`, `tests/test_config.py`, `.github/workflows/ci.yml` (`npm test`), `DECISIONS.md` (#46).
 
 ## 3. Active bugs / blockers
-- #49: publish plan approved. Waiting on CP to build and commit the three data files, then the hub card PR.
+- #49: data committed to main by CP 2026-12-16 (orders.json 9.22 MB, 98,353 orders; full months 2017-02 to 2018-08). Remaining: check the live site fills in, then the hub card PR (hub repo not connected here).
 - #48: Operations now shows the state map above the Milestone 6 placeholder (PR open). Publish plan awaiting CP's yes (data commit, hub card, README credit).
 - #47: state map moved to Operations; month charts limited to 12 months. on-time vs review chart is now layout A (stacked), CP's pick.
 - CP's new funnel asks (% of prior step; follow-up windows 1, 2, 3, 7, 14, 21, 30 days) go to a separate Funnel thread, not built here.
