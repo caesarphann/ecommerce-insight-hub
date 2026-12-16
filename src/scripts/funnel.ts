@@ -43,11 +43,13 @@ void startPage(['trend'], (store) => {
           + `<div class="drop open"><b>${int(t.wopen[i] as number)}</b><span>${pct(rate(t.wopen[i] as number, t.wn) ?? 0)} of ordered</span></div>`
         : `<div class="drop lost tot"><b>${int(lost)}</b><span>${pct(rate(lost, t.wn) ?? 0)} in total</span></div>`
           + `<div class="drop open tot"><b>${int(open)}</b><span>${pct(rate(open, t.wn) ?? 0)} in total${t.wlate ? ` · ${int(t.wlate)} delivered after day ${win}` : ''}</span></div>`;
-      const label = i === 0 ? 'Orders placed' : i === 3 ? `Delivered by day ${win}` : `${name} by day ${win}`;
       return `<div class="frow"><div class="fname">${name}${i === 3 ? '<small>closed won</small>' : ''}</div>`
         + `<div class="ftrap"><div class="shape" style="background:var(${i === 3 ? '--s3' : '--s1'});clip-path:polygon(${l}% 0,${r}% 0,${br}% 100%,${bl}% 100%)"></div>`
-        + `<div class="ftxt"><b>${int(c[i] as number)}</b>`
-        + `<small>${prev === null ? label : i === 1 ? `${pct(prev)} of ordered` : `${pct(prev)} of ${steps[i - 1]?.toLowerCase()} · ${pct(rate(c[i] as number, t.wn) ?? 0)} of ordered`}</small></div></div>`
+        + `<div class="ftxt"><b>${i === 0 ? int(c[0] as number) : pct(prev ?? 0)}</b>`
+        + (i === 0 ? '<small>orders placed</small>'
+          : `<small>of ${i === 1 ? 'ordered' : steps[i - 1]?.toLowerCase()}</small>`
+            + `<small>${int(c[i] as number)} orders${i === 1 ? '' : ` · ${pct(rate(c[i] as number, t.wn) ?? 0)} of ordered`}</small>`)
+        + `</div></div>`
         + `<div class="fside">${side}</div></div>`;
     }).join('');
     $('funnel').innerHTML = `<div class="frow fhead"><div></div><div>Orders that reached each step within ${win} days of purchase</div>`
