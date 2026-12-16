@@ -9,7 +9,7 @@ Click-to-cross-filter dashboard on the Olist Brazilian e-commerce dataset. Same 
 5. Check DECISIONS.md here, in Project 1 and in the hub before proposing anything.
 
 ## Rules
-- No raw data in git. The only data file is the compact `src/data/orders.json` (decision #2). No geolocation, no personal ids.
+- No raw data in git. The only data file is the compact `src/data/orders.json` (decision #2). Ids, geolocation and payments are allowed from 2026-12-15 (DECISIONS #36); still never commit raw files.
 - Config, not code: columns, status groups, metric definitions and insight rules live in `config/*.yml`.
 - Insights are deterministic rules with tests. No runtime LLM.
 - Grain: one row per order item; order-level measures only on `first` rows (decision #3).
