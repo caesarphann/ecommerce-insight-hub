@@ -80,6 +80,9 @@ void startPage(['trend'], (store) => {
     const series = [['Approved (of ordered)', (a: Acc) => rate(a.wap, a.wn), p.s1], ['Shipped (of approved)', (a: Acc) => rate(a.wsh, a.wap), p.s2],
       ['Delivered (of shipped)', (a: Acc) => rate(a.wwon, a.wsh), p.s3]] as const;
     const sel = new Set(store.selected('month'));
+    // The y-axis starts at 80% (the rates all sit near the top); it drops to the next 10% only if a month falls below.
+    const lowest = Math.min(100, ...months.flatMap((_, i) => { const a = bm.get(i); return a && a.wn > 0 ? series.map(([, f]) => f(a)).filter((v): v is number => v !== null).map((v) => v * 100) : []; }));
+    const floor = lowest < 80 ? Math.floor(lowest / 10) * 10 : 80;
     const axis = { axisLine: { lineStyle: { color: p.line } }, axisLabel: { color: p.mut }, splitLine: { lineStyle: { color: p.line } } };
     trend.setOption({
       animation: false, grid: { left: 52, right: 20, top: 34, bottom: 60 },
@@ -87,7 +90,7 @@ void startPage(['trend'], (store) => {
       tooltip: { trigger: 'axis', backgroundColor: p.card, borderColor: p.line, textStyle: { color: p.ink }, confine: true,
         valueFormatter: (v: number | string) => (typeof v === 'number' ? `${v.toFixed(1)}%` : '–') },
       xAxis: { type: 'category', data: months.map(monthLabel), ...axis, splitLine: { show: false }, axisLabel: { color: p.mut, rotate: 45, interval: 0 } },
-      yAxis: { type: 'value', ...axis, min: 0, max: 100, axisLabel: { color: p.mut, formatter: '{value}%' } },
+      yAxis: { type: 'value', ...axis, min: floor, max: 100, axisLabel: { color: p.mut, formatter: '{value}%' } },
       series: series.map(([name, f, color]) => ({
         type: 'line', name, symbol: 'circle', symbolSize: 8, lineStyle: { color, width: 2 }, itemStyle: { color },
         data: months.map((_, i) => { const a = bm.get(i); const v = a && a.wn > 0 ? f(a) : null; return v === null ? null : { value: v * 100, itemStyle: { color, opacity: sel.size && !sel.has(i) ? 0.35 : 1 } }; }),
