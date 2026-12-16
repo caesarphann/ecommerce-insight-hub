@@ -131,7 +131,7 @@ footer a[aria-current=page]{font-weight:600;color:var(--ink)}
 .tablewrap,.xtbl{border-radius:12px}
 h1{letter-spacing:-.02em}
 
-/* Milestone 3: Executive summary (DECISIONS #46) */
+/* Milestone 3: Executive summary (DECISIONS #51) */
 .xhead{font-size:clamp(22px,3vw,32px);line-height:1.2;margin:18px 0 4px;letter-spacing:-.02em}
 .xtop{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:16px;align-items:start;margin-top:12px}
 .xtiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -177,3 +177,10 @@ h1{letter-spacing:-.02em}
 .vtbl th small{display:block}
 .vtbl tfoot td{border-bottom:0}
 @media(max-width:1000px){.xgridc1{grid-template-columns:1fr}}
+/* Funnel controls (#51): window toggle, month picker, segment dropdowns */
+.fctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0}
+.flbl{font-size:14px;font-weight:600;min-width:130px}
+.fsel{display:inline-flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mut)}
+.fsel select{font:inherit;font-size:14px;color:var(--ink);padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);max-width:190px}
+.fsel select.on{border-color:var(--acc);font-weight:600}
+#f-segments{margin:0}

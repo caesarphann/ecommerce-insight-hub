@@ -14,8 +14,6 @@ __pycache__/
 /exports/
 *.zip
 *.parquet
-# Held back until CP confirms the dataset licence (DECISIONS #14). Remove this line then.
-/src/data/orders.json
 # Secrets (never commit the Kaggle token)
 .env
 .env.*

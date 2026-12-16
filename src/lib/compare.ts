@@ -84,6 +84,7 @@ export function currentPeriods(store: Store, mode: CompareMode): Periods {
  * period of the compare mode. Charts that draw one bar per month still draw them all and shade these.
  */
 export function scopeMonths(store: Store, mode: CompareMode): Set<number> {
+  if (store.allMonths) return new Set();
   const sel = store.selected('month');
   if (sel.length > 1) return new Set(sel);
   const months = store.data.meta.months.months;
