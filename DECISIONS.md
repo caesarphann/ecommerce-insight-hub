@@ -196,3 +196,6 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 - Size: a 100k-order synthetic build (worst case, random values) is about 14 MB raw and 2.1 MB gzipped for 156k rows (was 7.6 MB / 1.2 MB). The real data has about 113k rows, so expect roughly 10 MB raw and 1.5 MB gzipped; Cloudflare compresses it. Test `test_size_budget` guards bytes per row. CP: confirm the real number after rebuilding.
 - Nothing in the site reads the new columns yet; the existing pages are unchanged. Later milestones (2 to 6, #37) use them.
 
+
+### #39 Milestone 1 real-data result (2026-12-16)
+- CP rebuilt on real data: 112,279 rows, 98,353 orders, `orders.json` 14.7 MB raw (was 4.90 MB), distance and payment columns spot-checked in the CSV and look right. Kept as is: served compressed (expected 2 to 3 MB). If the dashboard is slow to open, shrink later (volume to litres, distance in 5 km steps, load `cust` only where needed).
