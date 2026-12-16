@@ -22,7 +22,7 @@ export function makeTiles(store: Store, keys: MetricKey[]): () => void {
     $('tile-note').textContent = ok
       ? `Tiles and charts show ${p.curLabel} (the shaded months). Change chips (${tag}) compare it with ${p.prevLabel}, under the current filters.`
       : `No ${tag} comparison: ${p.curLabel} or ${p.prevLabel} has no orders under the current filters.`;
-    const approx = store.hasFilter('cat') || store.hasFilter('seller') || store.orderLevelFilter();
+    const approx = store.hasFilter('cat') || store.hasFilter('seller') || store.hasFilter('size') || store.orderLevelFilter();
     for (const k of keys) {
       const el = $(`t-${k}`);
       (el.querySelector('.tv') as HTMLElement).textContent = show(k, value(k, tot), k === 'aov' && approx);

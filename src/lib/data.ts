@@ -4,7 +4,7 @@ const files = import.meta.glob('../data/*.json', { query: '?url', import: 'defau
 export interface MetricDef { label: string; definition: string; format: string; better: 'higher' | 'lower' }
 export interface Meta {
   dataset: string; built: string; source: string; license: string; rows: number; orders: number; epoch: string;
-  lookups: { cat: string[]; state: string[]; seller: string[]; status: string[]; stage: string[] };
+  lookups: { cat: string[]; state: string[]; seller: string[]; status: string[]; stage: string[]; pay?: string[] };
   months: { months: string[]; orders: number[]; partial: boolean[]; window: [string, string] | null };
   metrics: Record<string, MetricDef>;
   funnel?: { steps: { name: string; rule: string }[]; won: string[]; lost: string[]; open: string[]; quality: { name: string; rule: string }[]; window_days?: number };
@@ -18,6 +18,7 @@ export interface Cols {
   day: Col; cat: Col; state: Col; seller: Col; status: Col; price: Col; freight: Col; first: Col;
   deliv: Col; late: Col; review: Col; stage: Col;
   repeat?: Col; // absent in files built before Milestone 4
+  pay?: Col; inst?: Col; vol?: Col; // payment type code, highest instalment count, package volume cm3 (Milestone 1 build onwards)
   appr?: Col; ship?: Col; // days from purchase to approval / carrier pick-up; absent before the 30-day funnel (#31)
 }
 export interface Data { meta: Meta; n: number; cols: Cols }

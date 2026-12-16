@@ -16,27 +16,37 @@ export interface Acc {
    */
   wn: number; wap: number; wsh: number; wwon: number; wlost: number[]; wopen: number[]; wlate: number; young: number;
 }
+export interface WinRow { w: number; n: number; ap: number; sh: number; won: number; lost: number; open: number; young: number }
 export const zero = (): Acc => ({
   rev: 0, fr: 0, ord: 0, dsum: 0, dn: 0, lsum: 0, ln: 0, rsum: 0, rn: 0, rep: 0,
   won: 0, lost: 0, open: 0, hn: 0, hp: 0,
   wn: 0, wap: 0, wsh: 0, wwon: 0, wlost: [0, 0, 0], wopen: [0, 0, 0], wlate: 0, young: 0,
 });
 
-export type DimKey = 'month' | 'cat' | 'state' | 'seller' | 'bucket' | 'late' | 'wday';
-export const DIM_KEYS: DimKey[] = ['month', 'cat', 'state', 'seller', 'bucket', 'late', 'wday'];
+export type DimKey = 'month' | 'cat' | 'state' | 'seller' | 'bucket' | 'late' | 'wday' | 'pay' | 'size' | 'inst';
+export const DIM_KEYS: DimKey[] = ['month', 'cat', 'state', 'seller', 'bucket', 'late', 'wday', 'pay', 'size', 'inst'];
 export const DIM_LABEL: Record<DimKey, string> = {
   month: 'Month', cat: 'Category', state: 'State', seller: 'Seller', bucket: 'Delivery time', late: 'Delivery', wday: 'Weekday',
+  pay: 'Payment type', size: 'Product size', inst: 'Instalments',
 };
+/** Follow-up windows of the order funnel, in days after purchase (CP, DECISIONS #46). */
+export const WINDOWS = [1, 2, 3, 7, 14, 21, 30];
+/** Product size from package volume in cm3 (upper edges of Small and Medium; Large above). Approximate: Olist has no size class. */
+export const SIZE_EDGES = [3000, 12000];
+const SIZE_NAMES = ['Small', 'Medium', 'Large', 'No size data'];
+/** Instalment buckets: upper edges of 1, 2 to 3, 4 to 6, 7 to 10; 11 or more above. */
+const INST_EDGES = [1, 3, 6, 10];
+const INST_NAMES = ['1', '2 to 3', '4 to 6', '7 to 10', '11 or more', 'No payment data'];
 /** Delivery-time buckets in whole days from purchase (upper edges), plus orders with no delivery date. */
 export const BUCKET_EDGES = [7, 14, 21, 28];
 const BUCKET_NAMES = ['0 to 7 days', '8 to 14 days', '15 to 21 days', '22 to 28 days', '29+ days', 'No delivery date'];
 const LATE_NAMES = ['On time', 'Late', 'No delivery date'];
 const WDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 /** Dimensions that exist only on an order's first item row: other rows drop out while one of them is filtered. */
-export const ORDER_LEVEL: DimKey[] = ['bucket', 'late'];
+export const ORDER_LEVEL: DimKey[] = ['bucket', 'late', 'pay', 'inst'];
 
 const URL_KEY: Record<DimKey, string> = {
-  month: 'month', cat: 'cat', state: 'state', seller: 'seller', bucket: 'time', late: 'late', wday: 'day',
+  month: 'month', cat: 'cat', state: 'state', seller: 'seller', bucket: 'time', late: 'late', wday: 'day', pay: 'pay', size: 'size', inst: 'inst',
 };
 /** Used only when an older meta.json has no `funnel` block (same names as config/funnel.yml). */
 const DEFAULT_FUNNEL = {
@@ -56,7 +66,13 @@ export class Store {
   private openCode: boolean[] = [];
   private stApproved = 1;
   private stShipped = 2;
-  private windowDays = 30;
+  /** Active funnel window in days (one of WINDOWS); change it with setWindow. */
+  windowDays = 30;
+  private defaultWindow = 30;
+  /** "All months" mode: no month scope at all (the funnel's month picker; URL `months=all`). */
+  allMonths = false;
+  private add: (a: Acc, i: number) => Acc;
+  private rem: (a: Acc, i: number) => Acc;
   private dataEnd = 0;
   /** Compare mode for the change chips (not a filter; kept in the URL as `cmp`). */
   compare: CompareMode = DEFAULT_COMPARE;
@@ -85,7 +101,7 @@ export class Store {
       this.monthIdx[i] = m;
     }
     const lk = data.meta.lookups;
-    this.names = { month: months, cat: lk.cat, state: lk.state, seller: lk.seller, bucket: BUCKET_NAMES, late: LATE_NAMES, wday: WDAY_NAMES };
+    this.names = { month: months, cat: lk.cat, state: lk.state, seller: lk.seller, bucket: BUCKET_NAMES, late: LATE_NAMES, wday: WDAY_NAMES, pay: [], size: SIZE_NAMES, inst: INST_NAMES };
     // Funnel outcome per status code (names come from config/funnel.yml via meta.json).
     const f = data.meta.funnel ?? DEFAULT_FUNNEL;
     this.wonCode = lk.status.map((n) => f.won.includes(n));
@@ -93,7 +109,10 @@ export class Store {
     this.openCode = lk.status.map((n) => f.open.includes(n));
     this.stApproved = Math.max(0, lk.stage.indexOf('approved'));
     this.stShipped = Math.max(0, lk.stage.indexOf('shipped'));
-    this.windowDays = data.meta.funnel?.window_days ?? 30;
+    this.defaultWindow = WINDOWS.includes(data.meta.funnel?.window_days ?? 30) ? (data.meta.funnel?.window_days ?? 30) : 30;
+    const urlWin = Number(new URLSearchParams(location.search).get('win'));
+    this.windowDays = WINDOWS.includes(urlWin) ? urlWin : this.defaultWindow;
+    if (c.pay) this.names.pay = [...(lk.pay ?? []), 'No payment data'];
     this.dataEnd = data.meta.data_end ?? Math.max(...(c.day as number[]));
     const epochDow = (new Date(`${data.meta.epoch}T00:00:00Z`).getUTCDay() + 6) % 7; // Monday = 0
     this.cf = crossfilter(Array.from({ length: data.n }, (_, i) => i));
@@ -111,33 +130,93 @@ export class Store {
         return b < 0 ? BUCKET_EDGES.length : b;
       }),
       late: this.cf.dimension((i) => (c.first[i] !== 1 ? -1 : c.late[i] == null ? 2 : (c.late[i] as number))),
+      // Payment type and instalments are per order (first rows only); product size is per item row (an order counts under its first item's size).
+      pay: this.cf.dimension((i) => (c.first[i] !== 1 ? -1 : c.pay?.[i] == null ? this.names.pay.length - 1 : (c.pay[i] as number))),
+      inst: this.cf.dimension((i) => {
+        if (c.first[i] !== 1) return -1;
+        const n = c.inst?.[i];
+        if (n == null) return INST_NAMES.length - 1;
+        const b = INST_EDGES.findIndex((e) => n <= e);
+        return b < 0 ? INST_EDGES.length : b;
+      }),
+      size: this.cf.dimension((i) => {
+        const v = c.vol?.[i];
+        if (v == null) return SIZE_NAMES.length - 1;
+        const b = SIZE_EDGES.findIndex((e) => v <= e);
+        return b < 0 ? SIZE_EDGES.length : b;
+      }),
     };
-    const add = (a: Acc, i: number): Acc => this.step(a, i, 1);
-    const rem = (a: Acc, i: number): Acc => this.step(a, i, -1);
-    this.all = this.cf.groupAll<Acc>().reduce(add, rem, zero);
-    const g = (k: DimKey) => this.dims[k].group<number, Acc>().reduce(add, rem, zero);
+    this.add = (a: Acc, i: number): Acc => this.step(a, i, 1);
+    this.rem = (a: Acc, i: number): Acc => this.step(a, i, -1);
+    this.all = this.cf.groupAll<Acc>().reduce(this.add, this.rem, zero);
+    const g = (k: DimKey) => this.dims[k].group<number, Acc>().reduce(this.add, this.rem, zero);
     this.groups = Object.fromEntries(DIM_KEYS.map((k) => [k, g(k)])) as Record<DimKey, crossfilter.Group<number, number, Acc>>;
     this.readUrl();
   }
 
-  /** One order's place in the 30-day funnel. Approval and shipping days come from `appr` and `ship` (absent in older builds: then reaching the stage counts). */
-  private window30(a: Acc, i: number, s: 1 | -1, st: number, sg: number, won: boolean): void {
+  /**
+   * One order's place in the funnel for a window of `w` days (DECISIONS #31, #46). `young`: the data ends before the window does, so the
+   * order is left out. r1, r2, r3: approved, shipped, delivered inside the window (nested). `stop`: the step it stopped before (0 to 2).
+   * Approval and shipping days come from `appr` and `ship` (absent in older builds: then reaching the stage counts).
+   */
+  private follow(i: number, w: number): { young: boolean; r1: boolean; r2: boolean; r3: boolean; stop: number; lost: boolean; late: boolean } {
     const c = this.data.cols;
-    const w = this.windowDays;
-    if ((c.day[i] as number) + w > this.dataEnd) { a.young += s; return; }
-    a.wn += s;
+    const st = c.status[i] as number, sg = c.stage[i] as number;
+    const won = this.wonCode[st] === true;
+    if ((c.day[i] as number) + w > this.dataEnd) return { young: true, r1: false, r2: false, r3: false, stop: 0, lost: false, late: false };
     const ad = c.appr ? c.appr[i] : sg >= this.stApproved ? 0 : null;
     const sd = c.ship ? c.ship[i] : sg >= this.stShipped || won ? 0 : null;
     const dd = c.deliv[i];
     const r1 = ad != null && ad <= w;
     const r2 = r1 && ((sd != null && sd <= w) || (won && dd != null && dd <= w));
     const r3 = r2 && won && (dd == null || dd <= w);
-    if (r1) a.wap += s;
-    if (r2) a.wsh += s;
-    if (r3) { a.wwon += s; return; }
-    const stop = !r1 ? 0 : !r2 ? 1 : 2;
-    if (this.lostCode[st]) (a.wlost[stop] as number) += s;
-    else { (a.wopen[stop] as number) += s; if (won) a.wlate += s; }
+    return { young: false, r1, r2, r3, stop: !r1 ? 0 : !r2 ? 1 : 2, lost: this.lostCode[st] === true, late: won && !r3 };
+  }
+
+  private window30(a: Acc, i: number, s: 1 | -1): void {
+    const f = this.follow(i, this.windowDays);
+    if (f.young) { a.young += s; return; }
+    a.wn += s;
+    if (f.r1) a.wap += s;
+    if (f.r2) a.wsh += s;
+    if (f.r3) { a.wwon += s; return; }
+    if (f.lost) (a.wlost[f.stop] as number) += s;
+    else { (a.wopen[f.stop] as number) += s; if (f.late) a.wlate += s; }
+  }
+
+  /** The funnel for every window at once, under the current filters (one pass over the filtered rows; used by the window table). */
+  funnelByWindow(): WinRow[] {
+    const c = this.data.cols;
+    const rows: WinRow[] = WINDOWS.map((w) => ({ w, n: 0, ap: 0, sh: 0, won: 0, lost: 0, open: 0, young: 0 }));
+    for (const i of this.cf.allFiltered()) {
+      if (c.first[i] !== 1) continue;
+      for (const r of rows) {
+        const f = this.follow(i, r.w);
+        if (f.young) { r.young++; continue; }
+        r.n++;
+        if (f.r1) r.ap++;
+        if (f.r2) r.sh++;
+        if (f.r3) r.won++; else if (f.lost) r.lost++; else r.open++;
+      }
+    }
+    return rows;
+  }
+
+  /** Switch the funnel window and recompute every accumulator (crossfilter re-runs the reducers). */
+  setWindow(w: number): void {
+    if (!WINDOWS.includes(w) || w === this.windowDays) return;
+    this.windowDays = w;
+    this.all.reduce(this.add, this.rem, zero);
+    DIM_KEYS.forEach((k) => this.groups[k].reduce(this.add, this.rem, zero));
+    this.writeUrl();
+    this.emit();
+  }
+
+  /** "All months" (true) clears the month scope entirely; picking or clicking a month turns it off. */
+  setAllMonths(on: boolean): void {
+    this.allMonths = on;
+    if (on) this.sel.month.clear();
+    this.apply('month');
   }
 
   private step(a: Acc, i: number, s: 1 | -1): Acc {
@@ -151,14 +230,14 @@ export class Store {
       if (l != null) { a.lsum += s * l; a.ln += s; }
       if (r != null) { a.rsum += s * r; a.rn += s; }
       if (c.repeat?.[i] === 1) a.rep += s;
-      const st = c.status[i] as number, sg = c.stage[i] as number;
+      const st = c.status[i] as number;
       const won = this.wonCode[st] === true;
       if (won) {
         a.won += s;
         if (r != null) { a.hn += s; if (r >= 4) a.hp += s; }
       } else if (this.lostCode[st]) a.lost += s;
       else if (this.openCode[st]) a.open += s;
-      this.window30(a, i, s, st, sg, won);
+      this.window30(a, i, s);
     }
     return a;
   }
@@ -185,9 +264,16 @@ export class Store {
   }
 
   // ---- writes ----
-  toggle(k: DimKey, v: number): void { const s = this.sel[k]; if (s.has(v)) s.delete(v); else s.add(v); this.apply(k); }
-  clear(k: DimKey): void { this.sel[k].clear(); this.apply(k); }
-  reset(): void { DIM_KEYS.forEach((k) => this.sel[k].clear()); this.refilter(); this.emit(); }
+  toggle(k: DimKey, v: number): void { if (k === 'month') this.allMonths = false; const s = this.sel[k]; if (s.has(v)) s.delete(v); else s.add(v); this.apply(k); }
+  /** Make `v` the only selected value of a dimension (null: clear it), with one redraw. Used by the dropdowns. */
+  pick(k: DimKey, v: number | null): void {
+    if (k === 'month') this.allMonths = false;
+    this.sel[k].clear();
+    if (v !== null) this.sel[k].add(v);
+    this.apply(k);
+  }
+  clear(k: DimKey): void { if (k === 'month') this.allMonths = false; this.sel[k].clear(); this.apply(k); }
+  reset(): void { this.allMonths = false; DIM_KEYS.forEach((k) => this.sel[k].clear()); this.refilter(); this.emit(); }
   subscribe(fn: () => void): void { this.subs.push(fn); }
   setCompare(m: CompareMode): void { this.compare = m; this.refilterOne('month'); this.writeUrl(); this.emit(); }
 
@@ -206,6 +292,7 @@ export class Store {
     const q = new URLSearchParams(location.search);
     const cmp = q.get('cmp');
     if (isCompareMode(cmp)) this.compare = cmp;
+    this.allMonths = q.get('months') === 'all' && !q.get('month');
     DIM_KEYS.forEach((k) => {
       for (const part of (q.get(URL_KEY[k]) ?? '').split(',')) {
         const v = this.names[k].indexOf(part);
@@ -220,6 +307,8 @@ export class Store {
       if (this.sel[k].size) q.set(URL_KEY[k], this.selected(k).map((v) => this.names[k][v]).join(','));
     });
     if (this.compare !== DEFAULT_COMPARE) q.set('cmp', this.compare);
+    if (this.allMonths) q.set('months', 'all');
+    if (this.windowDays !== this.defaultWindow) q.set('win', String(this.windowDays));
     const s = q.toString();
     return s ? `?${s}` : '';
   }

@@ -1,5 +1,5 @@
 # STATE.md: session handoff (overwrite at each milestone or handoff)
-**Last updated:** 2026-12-16 PT · **Session 17:** Rebuild Milestone 2 (shell, theme toggle, compare toggle) plus CP-requested funnel in Operations (#41), compare period scoping charts (#42) and Bento palette B styling (#44). PR open for CP.
+**Last updated:** 2026-12-16 PT · **Session 18:** Funnel rework on the Operations tab (#46): each step as % of the step before, window toggle (1, 2, 3, 7, 14, 21, 30 days), month picker and six segment filters. PR open for CP. (Session 17 shell, theme, compare, #40 to #45 merged.)
 
 ## 1. Current objective
 Rebuild plan (#37), milestone 2 of 6 done: four tabs, light-default ☀/☾ toggle on every tab, compare toggle (#40). Next: milestone 3 Executive summary (layout B, map, insights panel), then Analyst Explorer, Funnel, Finance and Operations. One milestone per thread.
@@ -8,6 +8,7 @@ Rebuild plan (#37), milestone 2 of 6 done: four tabs, light-default ☀/☾ togg
 `src/lib/compare.ts` (new), `src/lib/{store,tiles,page}.ts`, `src/components/Shell.astro`, `src/layouts/Base.astro`, `src/pages/{finance,operations}.astro`, `src/scripts/{finance,operations}.ts`, `src/lib/funnelview.ts` (funnel moved from `src/scripts/funnel.ts`; `/funnel/` removed), `src/styles/dashboard.css` (Bento B tokens), `DECISIONS.md` (#40 to #44).
 
 ## 3. Active bugs / blockers
+- #46: CP to check the funnel on real data, and confirm the product-size edges (3,000 / 12,000 cm³, my assumption) and instalment buckets. Milestone 5 (funnel) is mostly covered by this PR.
 - #42: compare period now scopes charts too (default view = last full month). CP to judge; an "All months" mode is the fallback.
 - Compare definitions in #40 (esp. "Comparable period") need CP's confirmation.
 - Only tested on synthetic data here; CP should look at it on the real data (`npm run dev`).
