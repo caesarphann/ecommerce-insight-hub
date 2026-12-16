@@ -20,7 +20,9 @@ def make_zip(path: Path, n_orders: int = 600, seed: int = 7) -> Path:
     }
     sellers = [f"s{i:03d}" for i in range(20)]
     products = [(f"p{i}", rnd.choice([*cats, None, "sem_traducao"])) for i in range(30)]
-    orders, items, reviews, customers = [], [], [], []
+    dims = {p[0]: [rnd.choice([100, 500, 2500, None]), 20, 10, 15] for p in products}  # weight g, L, H, W cm
+    orders, items, reviews, customers, payments = [], [], [], [], []
+    zips = ["01000", "20000", "30000", "90000", "40000"]  # 5-digit prefixes; one fake lat/long each
     base = pd.Timestamp("2017-01-01")
     for i in range(n_orders):
         oid, cid = f"o{i}", f"c{i}"
@@ -40,7 +42,7 @@ def make_zip(path: Path, n_orders: int = 600, seed: int = 7) -> Path:
         est = buy + pd.Timedelta(days=rnd.randrange(10, 25))
         fmt = lambda t: None if t is None else t.strftime("%Y-%m-%d %H:%M:%S")  # noqa: E731
         orders.append([oid, cid, status, fmt(buy), fmt(appr), fmt(carr), fmt(dele), fmt(est)])
-        customers.append([cid, f"u{i // 2}", rnd.choice(states)])  # pairs share a person
+        customers.append([cid, f"u{i // 2}", rnd.choice(states), rnd.choice(zips)])  # pairs share a person
         if i % 40 != 39:  # a few orders have no items at all
             for k in range(1, rnd.choice([1, 1, 1, 2, 3]) + 1):
                 items.append(
@@ -51,6 +53,20 @@ def make_zip(path: Path, n_orders: int = 600, seed: int = 7) -> Path:
                         rnd.choice(sellers),
                         round(rnd.uniform(5, 300), 2),
                         round(rnd.uniform(2, 40), 2),
+                    ]
+                )
+        if i % 40 != 39 and i % 50 != 7:  # a few orders have no payment rows
+            kinds = rnd.choice(
+                [["credit_card"], ["boleto"], ["credit_card", "voucher"], ["voucher", "credit_card"]]
+            )
+            for j, kind in enumerate(kinds, start=1):
+                payments.append(
+                    [
+                        oid,
+                        j,
+                        kind,
+                        rnd.choice([1, 1, 3, 10]) if kind == "credit_card" else 1,
+                        round(rnd.uniform(10, 200), 2),
                     ]
                 )
         if status == "delivered":
@@ -76,17 +92,48 @@ def make_zip(path: Path, n_orders: int = 600, seed: int = 7) -> Path:
         ).assign(shipping_limit_date="2018-01-01 00:00:00"),
         "olist_products_dataset.csv": pd.DataFrame(
             products, columns=["product_id", "product_category_name"]
-        ).assign(product_weight_g=100),
+        ).assign(
+            product_weight_g=lambda d: d["product_id"].map(lambda k: dims[k][0]),
+            product_length_cm=lambda d: d["product_id"].map(lambda k: dims[k][1]),
+            product_height_cm=lambda d: d["product_id"].map(lambda k: dims[k][2]),
+            product_width_cm=lambda d: d["product_id"].map(lambda k: dims[k][3]),
+        ),
         "olist_customers_dataset.csv": pd.DataFrame(
-            customers, columns=["customer_id", "customer_unique_id", "customer_state"]
-        ).assign(customer_zip_code_prefix="01000", customer_city="x"),
+            customers,
+            columns=["customer_id", "customer_unique_id", "customer_state", "customer_zip_code_prefix"],
+        ).assign(customer_city="x"),
         "olist_order_reviews_dataset.csv": pd.DataFrame(
             reviews, columns=["order_id", "review_score", "review_creation_date"]
         ).assign(review_id="r", review_comment_message="não"),
         "product_category_name_translation.csv": pd.DataFrame(
             list(cats.items()), columns=["product_category_name", "product_category_name_english"]
         ),
-        "olist_geolocation_dataset.csv": pd.DataFrame({"geolocation_lat": [0.0]}),  # must be ignored
+        "olist_order_payments_dataset.csv": pd.DataFrame(
+            payments,
+            columns=[
+                "order_id",
+                "payment_sequential",
+                "payment_type",
+                "payment_installments",
+                "payment_value",
+            ],
+        ),
+        "olist_sellers_dataset.csv": pd.DataFrame(
+            [[sid, zips[k % len(zips)]] for k, sid in enumerate(sellers)],
+            columns=["seller_id", "seller_zip_code_prefix"],
+        ).assign(seller_city="x"),
+        # Two coordinate rows per prefix (the real table has many); the prefix mean is used. The last prefix
+        # is left out on purpose so some distances are missing.
+        "olist_geolocation_dataset.csv": pd.DataFrame(
+            [
+                [z, lat + d, lng + d]
+                for z, lat, lng in zip(
+                    zips[:-1], [-23.5, -22.9, -19.9, -30.0], [-46.6, -43.2, -43.9, -51.2], strict=True
+                )
+                for d in (0.0, 0.02)
+            ],
+            columns=["geolocation_zip_code_prefix", "geolocation_lat", "geolocation_lng"],
+        ).assign(geolocation_city="x"),
     }
     with zipfile.ZipFile(path, "w") as zf:
         for name, df in frames.items():

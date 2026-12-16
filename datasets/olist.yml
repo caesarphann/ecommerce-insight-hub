@@ -15,17 +15,28 @@ files:
     columns: [order_id, order_item_id, product_id, seller_id, price, freight_value]
   products:
     file: olist_products_dataset.csv
-    columns: [product_id, product_category_name]
+    columns: [product_id, product_category_name, product_weight_g, product_length_cm, product_height_cm,
+              product_width_cm]
   customers:
     file: olist_customers_dataset.csv
-    columns: [customer_id, customer_unique_id, customer_state]   # unique id used only to derive `repeat`; never published
+    columns: [customer_id, customer_unique_id, customer_state, customer_zip_code_prefix]   # unique id -> `cust` code, `repeat`
   reviews:
     file: olist_order_reviews_dataset.csv
     columns: [order_id, review_score, review_creation_date]
   translation:
     file: product_category_name_translation.csv
     columns: [product_category_name, product_category_name_english]
-# Not read on purpose: geolocation (decision #4), payments (decision #10), zip codes and city (no personal ids).
+  # Added under DECISIONS #36/#38: payments (aggregated per order), seller and customer zip prefixes and the
+  # zip-prefix lat/long table (used only to compute an approximate distance; coordinates are never published).
+  payments:
+    file: olist_order_payments_dataset.csv
+    columns: [order_id, payment_sequential, payment_type, payment_installments, payment_value]
+  sellers:
+    file: olist_sellers_dataset.csv
+    columns: [seller_id, seller_zip_code_prefix]
+  geolocation:
+    file: olist_geolocation_dataset.csv
+    columns: [geolocation_zip_code_prefix, geolocation_lat, geolocation_lng]
 
 epoch: "2016-01-01"          # `day` = whole days since this date
 unknown_category: Unknown
@@ -35,6 +46,9 @@ seller_label: "Seller {n}"   # codes only; real seller ids never leave the pipel
 
 # Order status values in display order (codes follow this order). Unlisted values make the build fail.
 statuses: [delivered, shipped, invoiced, processing, approved, created, canceled, unavailable]
+
+# Payment types in display order (codes follow this order). Unlisted values make the build fail.
+payment_types: [credit_card, boleto, voucher, debit_card, not_defined]
 
 # Funnel: furthest stage reached, from the first non-null timestamp column (decision #3, SPEC data model).
 stages:

@@ -1,8 +1,8 @@
 """Write the built dataset as one readable CSV for Excel (DECISIONS #35). Runs locally, costs no tokens.
 
 Reads orders.json + meta.json, turns the integer codes back into names and the cents into dollars, and writes
-one row per order item. The file holds the same data as the dashboard (no ids; sellers are codes) and is
-git-ignored.
+one row per order item. The file holds the same data as the dashboard (sellers and customers are numbered
+codes, not ids) and is git-ignored.
 """
 
 from __future__ import annotations
@@ -29,6 +29,16 @@ COLUMNS = [
     "returning_customer",
     "days_to_approval",
     "days_to_carrier",
+    "order_hour",
+    "customer_code",
+    "payment_type",
+    "payment_types_count",
+    "total_paid",
+    "max_instalments",
+    "promised_delivery_days",
+    "product_weight_g",
+    "product_volume_cm3",
+    "seller_distance_km",
 ]
 
 
@@ -57,6 +67,22 @@ def to_frame(src: Path) -> pd.DataFrame:
     out["returning_customer"] = df["repeat"].astype("Int64") if "repeat" in df else pd.NA
     out["days_to_approval"] = df["appr"].astype("Int64") if "appr" in df else pd.NA
     out["days_to_carrier"] = df["ship"].astype("Int64") if "ship" in df else pd.NA
+    # Added in DECISIONS #38; an orders.json built before that simply leaves them empty.
+    for name, col in [
+        ("order_hour", "hour"),
+        ("customer_code", "cust"),
+        ("payment_types_count", "npay"),
+        ("max_instalments", "inst"),
+        ("promised_delivery_days", "est"),
+        ("product_weight_g", "wt"),
+        ("product_volume_cm3", "vol"),
+        ("seller_distance_km", "dist"),
+    ]:
+        out[name] = df[col].astype("Int64") if col in df else pd.NA
+    out["payment_type"] = (
+        df["pay"].map(lambda i: None if pd.isna(i) else lk["pay"][int(i)]) if "pay" in df else None
+    )
+    out["total_paid"] = df["paid"] / 100 if "paid" in df else pd.NA
     return out[COLUMNS]
 
 
