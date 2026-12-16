@@ -35,9 +35,12 @@ import ChartCard from '../components/ChartCard.astro';
         <ChartCard id="trend" title="Each step as a share of the step before, by month" wide hint="Approved of ordered, Shipped of approved, Delivered of shipped, for the orders placed that month. Click a point to filter by month." />
       </section>
       <p class="mut sm">Approved and Shipped use the approval and carrier dates; Delivered, lost and open come from the order status (DECISIONS #24). A delivery after the window counts as still open. Orders placed less than <span data-win>30</span> days before the data ends are left out. Product size is Small up to 3,000 cm³, Medium up to 12,000 cm³, Large above (package volume of the order's first item); payment type is the order's largest payment; instalments are the highest count on the order.</p>
+      <section class="grid">
+        <ChartCard id="map" title="Where revenue comes from (by state)" hint="Each tile is a state, placed roughly where it sits on the map. Darker = more revenue. Follows the period set by the compare toggle." />
+      </section>
       <section class="card soon" id="soon">
         <h2>More Operations charts arrive in Milestone 6</h2>
-        <p class="mut">The order funnel above is live, with its window toggle, month picker and segment filters (DECISIONS #46). Still planned (DECISIONS #37):</p>
+        <p class="mut">The order funnel above is live, with its window toggle, month picker and segment filters (DECISIONS #51). Still planned (DECISIONS #37):</p>
         <ul>
           <li>Revenue lost to cancelled and late orders, month over month</li>
           <li>Late-rate trend with a target line (starts at 5%)</li>

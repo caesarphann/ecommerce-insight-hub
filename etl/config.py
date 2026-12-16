@@ -49,3 +49,24 @@ def insights() -> dict[str, Any]:
     if not isinstance(rules, dict) or any(k not in rules for k in needed):
         raise ValueError(f"config/insights.yml needs rules: {', '.join(needed)}")
     return cfg
+
+
+def attention() -> dict[str, Any]:
+    """Thresholds for the Executive summary cards (config/attention.yml); sent to the browser in meta.json."""
+    cfg = load_yaml("config/attention.yml")
+    needed = {
+        "late": ("alert_pp", "ease_pp", "min_orders"),
+        "review": ("alert_drop",),
+        "revenue": ("watch_pct", "alert_pct"),
+        "category": ("min_prev_share_pct", "watch_pct"),
+        "seller": ("min_share_pct", "min_rise_pp", "min_late_orders"),
+        "good": ("revenue_yoy_pct", "days_yoy", "review_yoy", "late_yoy_pp"),
+    }
+    for key in ("max_cards", "flat_pct"):
+        if not isinstance(cfg.get(key), int | float):
+            raise ValueError(f"config/attention.yml needs a number for '{key}'")
+    for block, fields in needed.items():
+        got = cfg.get(block)
+        if not isinstance(got, dict) or any(not isinstance(got.get(f), int | float) for f in fields):
+            raise ValueError(f"config/attention.yml block '{block}' needs numbers for: {', '.join(fields)}")
+    return cfg

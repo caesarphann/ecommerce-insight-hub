@@ -232,9 +232,40 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 ### #45 Dark mode palette: Graphite emerald (CP picked, 2026-12-15; refines #44)
 - Light stays Bento B (Ocean teal). The ☾ toggle now switches to **Graphite emerald**: green-tinted graphite ground `#0e1411`, cards `#18231d`, accent `#34d399`, tinted dark KPI tiles. The funnel's "delivered" colour (`--s3`) is a blue in dark mode so it stays distinct from the emerald accent. Replaces the dark teal built in #44.
 
-## 2026-12-16 PT · Session 18: Funnel rework (window toggle, share of prior step, month and segment filters)
+## 2026-12-16 PT · Session 18: Milestone 3 of the rebuild (Executive summary)
 
-### #46 Funnel: each step is a share of the step before; windows 1, 2, 3, 7, 14, 21, 30 days (CP, 2026-12-16; refines #31, #33, #34; replaces the 90-day windows of #37)
+### #46 Executive summary tab (Milestone 3, under #37, #44, #45)
+- Built to mockup exec-summary-v2: an auto-written headline, a "Needs attention" panel (Alert, Watch, Good news), six KPI tiles each with a MoM chip, a YoY chip and a sparkline (last 12 full months), a revenue line (this year January to the month in view vs last year, dashed), and the five extra charts CP picked: revenue change by category (YoY), revenue by state, on-time rate vs review score by month, payment mix shift, top-10 seller share by month. Every chart, tile, tile-map state and card follows the cross-filters; clicking a point, bar or state filters the page. Redraw about 30 to 60 ms on a 6k-order synthetic build (not yet measured on real data).
+- Period: the month in view (clicked month, else the last full month). The compare toggle is hidden on this tab and the mode is forced to MoM (#42 scoping still applies); tiles show both MoM and YoY. YoY needs a complete month a year earlier, so it is shown only where that exists (on the real data Jan to Aug 2018); otherwise the chip says "YoY n/a" and the category and line charts say why.
+- Cards and headline are deterministic rules in `src/lib/attention.ts`, thresholds in `config/attention.yml` (carried in `meta.json` as `attention`, defaults in code for older builds). They run in the browser so they follow the filters (the pipeline insights in `insights.json` ignore filters, and the old insights panel is replaced; the file is still built). Rules: ALERT late rate up 1 pp or more (names the state with the largest rise, needs 30 orders in both months; adds the review drop and "months running"), ALERT review down 0.10, revenue down 5% (WATCH) or 15% (ALERT), WATCH a category (at least 3% of last month's revenue) down 8% with "fewer orders, not smaller ones", WATCH a named seller with at least 10% of late orders and up 3 pp, GOOD NEWS revenue up 10% YoY (names the two biggest category gains), delivery 0.5 days faster, late rate 1 pp lower, review up 0.05 YoY. 13 tests: `npm test` (Node built-in runner, no new dependency; run in CI).
+- No carrier-handoff card (the mockup had one): the data has no carrier hand-off measure beyond the approval and ship days; not built.
+- State map is a **tile grid** (each state a tile placed roughly where it sits), as in the mockup. A true geographic map would need a Brazil GeoJSON file or a map library (a new dependency: ask CP). No YoY by state, as CP said.
+- Payment mix is the share of **orders** by main payment type (`pay` = type of the order's largest payment, #38), not of revenue: revenue is per item and payment type is per order. New filter dimension "Payment type" (order-level, so revenue then counts first items only, noted on the page; URL key `pay`). Compared with the same period a year earlier, else the prior period.
+- Top-10 seller share uses Seller 1 to 10 (ranked by all-time revenue); only the top 15 sellers have their own code (#16 still holds in the data), so this is "the 10 biggest named sellers". Showing a true top 10 per month needs all seller ids in the data: CP's call.
+- Code: `store.slices()` (one pass, per-value per-month totals under all other filters), `src/scripts/summary.ts`, `src/lib/attention.ts`. Verified on a synthetic build only (real data not available here): desktop light and dark, all clicks, URL state, `npm run verify`, pytest, ruff.
+
+### #47 State map moves to Operations; month charts show 12 months (CP, 2026-12-15; refines #46)
+- CP: move "Where revenue comes from (by state)" to the Operations tab. Done: `src/lib/statemap.ts`, drawn on Operations above the funnel and scoped by the compare toggle's period (#42); removed from the Executive summary, which now has two rows of two charts under the line chart.
+- CP: the month axis of the on-time vs review chart was cluttered; show only the latest 12 months. Done for that chart and the top-10 seller share chart (latest 12 full months, labels like "Aug 18", no rotation). Layout options for the on-time vs review chart were offered (A stacked panels, B bars plus line, C small multiples with the latest value): mockup `mockup/ontime/ontime-options.png`. CP picked **A, two stacked charts** (on-time rate above, average review below, shared months). Built. On the two line charts a click anywhere in a month's column picks that month, not only on the dot.
+- Month labels on the on-time vs review and top-10 seller charts are tilted 45 degrees (CP, 2026-12-15).
+- The state tile map sits at the bottom of the Operations tab (CP, 2026-12-15).
+
+## 2026-12-16 PT · Session 19: Operations layout tweak and publish planning
+
+### #48 State map sits above the "More Operations charts" placeholder (CP, 2026-12-16; refines #47)
+- CP (screenshot): on Operations, swap the two cards so "Where revenue comes from (by state)" comes before the "More Operations charts arrive in Milestone 6" card. Done in `src/pages/operations.astro` (move only, no logic change). The placeholder is now the last card, which is where new Milestone 6 charts will land.
+- Publish plan: proposed to CP, not yet approved (see the thread). No data committed, hub untouched.
+
+### #49 Publish plan approved (CP, 2026-12-15 PT)
+- CP said yes to: commit `orders.json`, `meta.json`, `insights.json` (public project, #36; licence line in README, credit to Olist with the dataset URL); keep noindex and robots.txt; hide the Finance tab until built; point the hub card at the dashboard (hub repo, separate PR).
+- Done here: `.gitignore` no longer ignores `src/data/orders.json`; Finance removed from the tab bar. Still needed: CP runs `python -m etl build --kaggle` and commits the three files (this session has no Kaggle token and no data); hub card PR in the hub repo.
+
+### #50 Tab order (CP, 2026-12-15 PT; refines #49)
+- Executive summary, Operations, Finance (hidden until built), Analyst Explorer. Changed in `src/components/Shell.astro` only.
+
+## 2026-12-16 PT · Session 19: Funnel rework (window toggle, share of prior step, month and segment filters)
+
+### #51 Funnel: each step is a share of the step before; windows 1, 2, 3, 7, 14, 21, 30 days (CP, 2026-12-16; refines #31, #33, #34; replaces the 90-day windows of #37)
 - 2026-12-16 · CP changed the funnel rate: Approved = % of ordered, Shipped = % of approved, Delivered = % of shipped (was % of all orders, #33). The funnel graphic, the by-month table and the trend chart all use it. Lost and Still open stay as % of ordered (outcome shares). The trapezoid width still follows the share of orders placed so it stays funnel-shaped.
 - Window toggle: Follow orders for 1 day (the next day), 2, 3, 7, 14, 21, 30 days (default 30, `window_days`). Computed in the browser from `appr`, `ship`, `deliv`; no ETL change. Changing it re-runs the crossfilter reducers. URL key `win` (omitted at 30). Orders placed less than the window before the data ends are left out and counted (a 1-day window leaves out almost none). A new "What changes with the window" table shows all seven windows side by side for the same filters (click a row to switch), from CP's mockup `funnel-window-toggle-v2.png`.
 - Month picker (All months or one month) and segment dropdowns (payment type, category, state, seller, product size, instalments) sit above the funnel. "All months" is a new store mode (`months=all` in the URL) that removes the #42 month scope; it applies to the whole Operations tab and ends on any month pick, click or Reset. New filter dimensions in the store: `pay`, `inst` (order-level, first rows, so they trigger the existing approximation note) and `size` (item level; an order counts under its first item's size).

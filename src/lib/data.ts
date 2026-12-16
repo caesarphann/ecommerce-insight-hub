@@ -8,6 +8,7 @@ export interface Meta {
   months: { months: string[]; orders: number[]; partial: boolean[]; window: [string, string] | null };
   metrics: Record<string, MetricDef>;
   funnel?: { steps: { name: string; rule: string }[]; won: string[]; lost: string[]; open: string[]; quality: { name: string; rule: string }[]; window_days?: number };
+  attention?: Partial<import('./attention').AttentionCfg>; // config/attention.yml (Executive summary thresholds)
   data_end?: number;
   funnel_totals?: { ordered: number; approved: number; shipped: number; delivered: number; lost: number; open: number };
 }
@@ -17,8 +18,9 @@ type Col = (number | null)[];
 export interface Cols {
   day: Col; cat: Col; state: Col; seller: Col; status: Col; price: Col; freight: Col; first: Col;
   deliv: Col; late: Col; review: Col; stage: Col;
+  pay?: Col; // payment type of the order's largest payment (lookups.pay); first rows only; absent before the rebuild data
   repeat?: Col; // absent in files built before Milestone 4
-  pay?: Col; inst?: Col; vol?: Col; // payment type code, highest instalment count, package volume cm3 (Milestone 1 build onwards)
+  inst?: Col; vol?: Col; // highest instalment count, package volume cm3 (Milestone 1 build onwards)
   appr?: Col; ship?: Col; // days from purchase to approval / carrier pick-up; absent before the 30-day funnel (#31)
 }
 export interface Data { meta: Meta; n: number; cols: Cols }

@@ -7,8 +7,9 @@ Project 2 of CP's portfolio: a click-to-cross-filter dashboard on the Olist Braz
 
 **Build the data (on your own PC):** `pip install -r requirements.txt`, then either `python -m etl build --zip <path-to-dataset.zip>` or set `KAGGLE_API_TOKEN` in your shell and run `python -m etl build --kaggle`. The zip must include the payments, sellers and geolocation files (the standard download does). Output: `src/data/orders.json` and `meta.json` (git-ignored for now). Add `--delete-zip` to remove a local zip afterwards.
 
-**Dataset credit:** Olist Brazilian E-Commerce Public Dataset, licensed CC BY-NC-SA 4.0. Source URL, author and
-licence details: TODO (CP to supply; see STATE.md). The data file is not committed until the licence is confirmed.
+**Dataset credit:** Brazilian E-Commerce Public Dataset by Olist (author: Olist), licensed CC BY-NC-SA 4.0.
+Source: https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce. The data file is not committed until CP approves
+the publish plan (see STATE.md).
 
 See `docs/SPEC.md`, `DECISIONS.md`, `STATE.md`, `CLAUDE.md`.
 
