@@ -6,14 +6,14 @@ import ChartCard from '../components/ChartCard.astro';
 ---
 <Base title="Analyst Explorer · E-Commerce Insight Hub">
   <Shell page="explorer" title="Analyst Explorer" lede="The analyst board. Pick a period and filters at the top; every table and chart re-cuts at once. Click any row, bar, bubble or cell to drill in.">
+    <Fragment slot="ctl">
+      <section class="frow2 xfilters" aria-label="Filters">
+        <div class="dds" id="dds"></div>
+        <button type="button" id="copy" class="reset">Copy link to this view</button>
+        <span class="mut sm" id="copy-msg" role="status"></span>
+      </section>
+    </Fragment>
     <AppFrame>
-      <Fragment slot="top">
-        <section class="frow2 xfilters" aria-label="Filters">
-          <div class="dds" id="dds"></div>
-          <button type="button" id="copy" class="reset">Copy link to this view</button>
-          <span class="mut sm" id="copy-msg" role="status"></span>
-        </section>
-      </Fragment>
       <section class="xgridc1">
         <div class="card" id="card-var">
           <h2 id="var-title">Variance by category</h2>

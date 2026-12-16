@@ -166,7 +166,9 @@ h1{letter-spacing:-.02em}
 @media(max-width:1000px){.xtop,.xgrid3,.xgrid2{grid-template-columns:1fr}.xtiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Milestone 4: Analyst Explorer, layout C (DECISIONS #48) */
-.xfilters{margin-top:14px;padding:6px 0}
+.xfilters{margin:0;padding:2px 0 8px}
+/* The tab bar, compare toggle, filter chips and Explorer dropdowns stay in view while scrolling (CP, #48). */
+@media(max-height:640px){.ctl{position:static}}
 .xgridc1{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;margin-top:16px}
 #card-repeat{margin-top:16px}
 .vtbl{table-layout:auto}
