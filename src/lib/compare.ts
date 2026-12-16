@@ -68,15 +68,32 @@ export function periods(mode: CompareMode, anchor: string, chosen: string[]): Pe
 
 export interface Compared { mode: CompareMode; p: Periods; cur: Acc; prev: Acc }
 
+/** The two periods for the store's compare mode: anchored on the one selected month, else the last full month. */
+export function currentPeriods(store: Store, mode: CompareMode): Periods {
+  const months = store.data.meta.months.months;
+  const win = store.data.meta.months.window;
+  const sel = store.selected('month');
+  const anchor = sel.length >= 1
+    ? (months[sel[sel.length - 1] as number] as string)
+    : (win ? win[1] : (months[months.length - 1] as string));
+  return periods(mode, anchor, sel.map((i) => months[i] as string));
+}
+
+/**
+ * Month indices every chart is scoped to (DECISIONS #42): the months clicked if there are two or more, else the current
+ * period of the compare mode. Charts that draw one bar per month still draw them all and shade these.
+ */
+export function scopeMonths(store: Store, mode: CompareMode): Set<number> {
+  const sel = store.selected('month');
+  if (sel.length > 1) return new Set(sel);
+  const months = store.data.meta.months.months;
+  return new Set(currentPeriods(store, mode).cur.map((ym) => months.indexOf(ym)).filter((i) => i >= 0));
+}
+
 /** Current and previous accumulators under the store's filters (the month filter itself is ignored, as in byValue). */
 export function compared(store: Store, mode: CompareMode): Compared {
   const months = store.data.meta.months.months;
-  const win = store.data.meta.months.window;
-  const anchor = store.selected('month').length === 1
-    ? (months[store.selected('month')[0] as number] as string)
-    : (win ? win[1] : (months[months.length - 1] as string));
-  const chosen = store.selected('month').map((i) => months[i] as string);
-  const p = periods(mode, anchor, chosen);
+  const p = currentPeriods(store, mode);
   const by = store.byValue('month');
   const pick = (yms: string[]): Acc => sumAcc(yms.flatMap((ym) => { const i = months.indexOf(ym); const a = i >= 0 ? by.get(i) : undefined; return a ? [a] : []; }));
   return { mode, p, cur: pick(p.cur), prev: pick(p.prev) };

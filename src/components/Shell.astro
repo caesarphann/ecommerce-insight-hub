@@ -62,7 +62,7 @@ const earlier: { id: PageId; label: string; href: string }[] = [
   }
   themeBtns.forEach((b) => b.addEventListener('click', () => {
     root.dataset.theme = b.dataset.themeSet === 'dark' ? 'dark' : 'light';
-    try { localStorage.setItem('theme', root.dataset.theme); } catch { /* private mode: keep for this visit only */ }
+    try { localStorage.setItem('theme-v2', root.dataset.theme); } catch { /* private mode: keep for this visit only */ }
     paintTheme();
   }));
   paintTheme();

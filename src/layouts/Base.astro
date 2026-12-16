@@ -19,7 +19,7 @@ const { title, description = 'An interactive dashboard on Brazilian e-commerce o
       // Theme before first paint: saved choice, else light (the default, DECISIONS #40). No tracking, local only.
       (function () {
         var t = null;
-        try { t = localStorage.getItem('theme'); } catch (e) {}
+        try { t = localStorage.getItem('theme-v2'); } catch (e) {}
         if (t !== 'dark') t = 'light';
         document.documentElement.dataset.theme = t;
       })();

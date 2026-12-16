@@ -20,7 +20,7 @@ export function makeTiles(store: Store, keys: MetricKey[]): () => void {
     const tag = COMPARE_MODES.find((m) => m.id === mode)?.tag ?? '';
     const ok = cur.ord > 0 && prev.ord > 0;
     $('tile-note').textContent = ok
-      ? `Change chips (${tag}) compare ${p.curLabel} with ${p.prevLabel}, under the current filters.`
+      ? `Tiles and charts show ${p.curLabel} (the shaded months). Change chips (${tag}) compare it with ${p.prevLabel}, under the current filters.`
       : `No ${tag} comparison: ${p.curLabel} or ${p.prevLabel} has no orders under the current filters.`;
     const approx = store.hasFilter('cat') || store.hasFilter('seller') || store.orderLevelFilter();
     for (const k of keys) {

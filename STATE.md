@@ -8,6 +8,7 @@ Rebuild plan (#37), milestone 2 of 6 done: four tabs, light-default ☀/☾ togg
 `src/lib/compare.ts` (new), `src/lib/{store,tiles,page}.ts`, `src/components/Shell.astro`, `src/layouts/Base.astro`, `src/pages/{finance,operations}.astro`, `src/scripts/{finance,operations}.ts`, `src/lib/funnelview.ts` (funnel moved from `src/scripts/funnel.ts`; `/funnel/` removed), `src/styles/dashboard.css`, `DECISIONS.md` (#40).
 
 ## 3. Active bugs / blockers
+- #42: compare period now scopes charts too (default view = last full month). CP to judge; an "All months" mode is the fallback.
 - Compare definitions in #40 (esp. "Comparable period") need CP's confirmation.
 - Only tested on synthetic data here; CP should look at it on the real data (`npm run dev`).
 - Late-rate target (5% start; fixed or 7/30/90-day average) is for Milestone 6, not built.
