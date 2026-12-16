@@ -15,7 +15,7 @@ Rebuild plan (#37), milestone 2 of 6 done: four tabs, light-default ☀/☾ togg
 - Still open: commit `meta.json` and `insights.json`? (`orders.json` stays git-ignored, #14.) Licence unconfirmed. Cloudflare Workers Builds check on main to confirm.
 
 ## 4. Temporary constraints
-Data is pulled with the Kaggle API (`--kaggle`, #43); `--zip` is only a fallback. Style is decided: Bento layout, palette B Ocean teal (#44), applied as CSS tokens.
+Data is pulled with the Kaggle API (`--kaggle`, #43); `--zip` is only a fallback. Style is decided: Bento layout; light = palette B Ocean teal (#44), dark = Graphite emerald (#45); both CSS tokens.
 Nothing touches the live site without CP's approval. Sonnet 5.5 is enough. #36 lifts the id, geolocation and payments limits for this public project; raw files are still never committed. Never print, ask for or commit the Kaggle token. Windows: use `npm.cmd` if PowerShell blocks `npm`. Earlier views (delivery, products) stay until replaced.
 
 ## 5. Exact next step

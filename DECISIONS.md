@@ -228,3 +228,6 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 - CP compared five layouts and six Bento palettes (mockups in the project's design page) and chose **Bento layout, palette B**. Applied as CSS tokens in `src/styles/dashboard.css`, no markup change: rounded cards (20 px), pill tabs (active = dark ink), pill toggles, pastel KPI tiles cycling mint, coral, sand and sky, teal accent for bars and active controls.
 - Light palette: ground `#e4eff1`, ink `#0e2e38`, accent `#0b7285`. A matching dark palette (deep teal ground, `#4cc2d6` accent, tinted dark tiles) sits behind the ☾ toggle. Light stays the default (#40). Green and red chips are kept in both modes (darker green and red in light for contrast on pastel tiles).
 - Not done: a per-tab restyle of charts beyond the colour tokens, accent-filled "Needs attention" panel (belongs to Milestone 3, Executive summary). Other layouts and palettes are not built.
+
+### #45 Dark mode palette: Graphite emerald (CP picked, 2026-12-15; refines #44)
+- Light stays Bento B (Ocean teal). The ☾ toggle now switches to **Graphite emerald**: green-tinted graphite ground `#0e1411`, cards `#18231d`, accent `#34d399`, tinted dark KPI tiles. The funnel's "delivered" colour (`--s3`) is a blue in dark mode so it stays distinct from the emerald accent. Replaces the dark teal built in #44.
