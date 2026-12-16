@@ -325,6 +325,7 @@ def build(zip_path: Path, out_dir: Path, source: str) -> dict[str, Any]:
         "revenue_cents": int(out["price"].sum()),
         "metrics": config.metrics(),  # labels and definitions shown on the page come from config/metrics.yml
         "funnel": funnel_config(),
+        "attention": config.attention(),  # Executive summary thresholds (config/attention.yml)
         "data_end": data_end_day(out),
         "funnel_totals": funnel_totals(out, lookups),
     }

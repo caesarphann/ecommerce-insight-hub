@@ -36,6 +36,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Rule tests (Executive summary)
+        run: npm test
       - name: Type and content check
         run: npx astro check
       - name: Build

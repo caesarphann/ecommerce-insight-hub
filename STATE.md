@@ -1,23 +1,21 @@
 # STATE.md: session handoff (overwrite at each milestone or handoff)
-**Last updated:** 2026-12-16 PT · **Session 17:** Rebuild Milestone 2 (shell, theme toggle, compare toggle) plus CP-requested funnel in Operations (#41), compare period scoping charts (#42) and Bento palette B styling (#44). PR open for CP.
+**Last updated:** 2026-12-16 PT · **Session 18:** Rebuild Milestone 3 (Executive summary tab). PR open for CP to check on real data.
 
 ## 1. Current objective
-Rebuild plan (#37), milestone 2 of 6 done: four tabs, light-default ☀/☾ toggle on every tab, compare toggle (#40). Next: milestone 3 Executive summary (layout B, map, insights panel), then Analyst Explorer, Funnel, Finance and Operations. One milestone per thread.
+Rebuild plan (#37), milestone 3 of 6 built: Executive summary (headline, Needs attention cards, six tiles with MoM and YoY chips and sparklines, YoY revenue line, category YoY, state tile map, on-time vs review, payment mix, top-10 seller share; #46). Next: milestone 4 Analyst Explorer, then Funnel (5), Finance and Operations (6). One milestone per thread.
 
 ## 2. Recently modified files
-`src/lib/compare.ts` (new), `src/lib/{store,tiles,page}.ts`, `src/components/Shell.astro`, `src/layouts/Base.astro`, `src/pages/{finance,operations}.astro`, `src/scripts/{finance,operations}.ts`, `src/lib/funnelview.ts` (funnel moved from `src/scripts/funnel.ts`; `/funnel/` removed), `src/styles/dashboard.css` (Bento B tokens), `DECISIONS.md` (#40 to #44).
+`src/scripts/summary.ts`, `src/pages/index.astro`, `src/lib/attention.ts` (+ `attention.test.ts`), `config/attention.yml`, `src/lib/store.ts` (payment dimension, `slices`), `src/lib/{data,compare}.ts`, `src/styles/dashboard.css`, `etl/{config,build}.py`, `tests/test_config.py`, `.github/workflows/ci.yml` (`npm test`), `DECISIONS.md` (#46).
 
 ## 3. Active bugs / blockers
-- #42: compare period now scopes charts too (default view = last full month). CP to judge; an "All months" mode is the fallback.
-- Compare definitions in #40 (esp. "Comparable period") need CP's confirmation.
-- Only tested on synthetic data here; CP should look at it on the real data (`npm run dev`).
-- Late-rate target (5% start; fixed or 7/30/90-day average) is for Milestone 6, not built.
-- Still open: commit `meta.json` and `insights.json`? (`orders.json` stays git-ignored, #14.) Licence unconfirmed. Cloudflare Workers Builds check on main to confirm.
+- Only tested on synthetic data here: CP should rebuild (`python -m etl build --kaggle`, so `meta.json` gets `attention`) and look at `npm run dev`. Check the cards read sensibly on real months, the tile map, and redraw time.
+- Decisions for CP (#46): tile-grid state map vs a true map (needs GeoJSON, new asset), payment mix by orders not revenue, top-10 sellers limited to the 15 named sellers, no carrier-handoff card, compare toggle hidden on this tab.
+- #42 default view (last full month) and #40 compare definitions still need CP's confirmation. Late-rate target is Milestone 6.
+- Still open: commit `meta.json` and `insights.json`? (`orders.json` stays git-ignored, #14.) Licence unconfirmed.
 
 ## 4. Temporary constraints
-Data is pulled with the Kaggle API (`--kaggle`, #43); `--zip` is only a fallback. Style is decided: Bento layout; light = palette B Ocean teal (#44), dark = Graphite emerald (#45); both CSS tokens.
-Nothing touches the live site without CP's approval. Sonnet 5.5 is enough. #36 lifts the id, geolocation and payments limits for this public project; raw files are still never committed. Never print, ask for or commit the Kaggle token. Windows: use `npm.cmd` if PowerShell blocks `npm`. Earlier views (delivery, products) stay until replaced.
+Data is pulled with the Kaggle API (`--kaggle`, #43); `--zip` is only a fallback. Style: Bento, light = Ocean teal (#44), dark = Graphite emerald (#45). Nothing touches the live site without CP's approval. Sonnet 5.5 is enough. Never print, ask for or commit the Kaggle token. Windows: use `npm.cmd` if PowerShell blocks `npm`. Earlier views (delivery, products) stay until replaced.
 
 ## 5. Exact next step
-CP: check the shell on real data and merge the Milestone 2 PR, then start Milestone 3 (Executive summary) in a new thread.
+CP: check the Executive summary on real data and merge the Milestone 3 PR; answer the #46 questions; then start Milestone 4 (Analyst Explorer) in a new thread.
 **Open items (recap every session):** (1) hub card opens dashboard directly (hub repo), (2) real hub thumbnail, (3) README source URL, author, licence (needs CP), (4) decide whether to commit `meta.json` and `insights.json`, (5) optional later: scheduled refresh (out for this repo, #10) or start Project 2.
