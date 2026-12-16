@@ -2,10 +2,13 @@
 import crossfilter from 'crossfilter2';
 import type { Data } from './data';
 import { DEFAULT_COMPARE, isCompareMode, scopeMonths, type CompareMode } from './compare';
+import { DIST_EDGES, DIST_NAMES, HOUR_NAMES, INST_EDGES, INST_NAMES, LATENESS_NAMES, PRICE_EDGES, PRICE_NAMES, SIZE_EDGES, SIZE_NAMES, bandOf, latenessBand } from './bands';
 
 export interface Acc {
   rev: number; fr: number; ord: number; dsum: number; dn: number; lsum: number; ln: number;
   rsum: number; rn: number; rep: number;
+  /** Order items (rows), first or not. */
+  it: number;
   /** Funnel (config/funnel.yml): orders approved, shipped, won, lost, still open; won orders with a review / rated 4-5. */
   won: number; lost: number; open: number; hn: number; hp: number;
   /**
@@ -17,16 +20,16 @@ export interface Acc {
   wn: number; wap: number; wsh: number; wwon: number; wlost: number[]; wopen: number[]; wlate: number; young: number;
 }
 export const zero = (): Acc => ({
-  rev: 0, fr: 0, ord: 0, dsum: 0, dn: 0, lsum: 0, ln: 0, rsum: 0, rn: 0, rep: 0,
+  rev: 0, fr: 0, ord: 0, dsum: 0, dn: 0, lsum: 0, ln: 0, rsum: 0, rn: 0, rep: 0, it: 0,
   won: 0, lost: 0, open: 0, hn: 0, hp: 0,
   wn: 0, wap: 0, wsh: 0, wwon: 0, wlost: [0, 0, 0], wopen: [0, 0, 0], wlate: 0, young: 0,
 });
 
-export type DimKey = 'month' | 'cat' | 'state' | 'seller' | 'bucket' | 'late' | 'wday' | 'pay';
-export const DIM_KEYS: DimKey[] = ['month', 'cat', 'state', 'seller', 'bucket', 'late', 'wday', 'pay'];
+export type DimKey = 'month' | 'cat' | 'state' | 'seller' | 'bucket' | 'late' | 'wday' | 'pay' | 'hour' | 'dist' | 'size' | 'pband' | 'inst' | 'lbl';
+export const DIM_KEYS: DimKey[] = ['month', 'cat', 'state', 'seller', 'bucket', 'late', 'wday', 'pay', 'hour', 'dist', 'size', 'pband', 'inst', 'lbl'];
 export const DIM_LABEL: Record<DimKey, string> = {
   month: 'Month', cat: 'Category', state: 'State', seller: 'Seller', bucket: 'Delivery time', late: 'Delivery', wday: 'Weekday',
-  pay: 'Payment type',
+  pay: 'Payment type', hour: 'Hour of day', dist: 'Distance', size: 'Product size', pband: 'Price band', inst: 'Instalments', lbl: 'Lateness',
 };
 /** Delivery-time buckets in whole days from purchase (upper edges), plus orders with no delivery date. */
 export const BUCKET_EDGES = [7, 14, 21, 28];
@@ -34,10 +37,11 @@ const BUCKET_NAMES = ['0 to 7 days', '8 to 14 days', '15 to 21 days', '22 to 28 
 const LATE_NAMES = ['On time', 'Late', 'No delivery date'];
 const WDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 /** Dimensions that exist only on an order's first item row: other rows drop out while one of them is filtered. */
-export const ORDER_LEVEL: DimKey[] = ['bucket', 'late', 'pay'];
+export const ORDER_LEVEL: DimKey[] = ['bucket', 'late', 'pay', 'hour', 'inst', 'lbl'];
 
 const URL_KEY: Record<DimKey, string> = {
   month: 'month', cat: 'cat', state: 'state', seller: 'seller', bucket: 'time', late: 'late', wday: 'day', pay: 'pay',
+  hour: 'hour', dist: 'dist', size: 'size', pband: 'price', inst: 'inst', lbl: 'lateness',
 };
 /** Used only when an older meta.json has no `funnel` block (same names as config/funnel.yml). */
 const DEFAULT_FUNNEL = {
@@ -68,8 +72,10 @@ export class Store {
   compare: CompareMode = DEFAULT_COMPARE;
   private scope = new Set<number>();
   private subs: (() => void)[] = [];
+  private addFn!: (a: Acc, i: number) => Acc;
+  private remFn!: (a: Acc, i: number) => Acc;
   private all: crossfilter.GroupAll<number, Acc>;
-  private groups: Record<DimKey, crossfilter.Group<number, number, Acc>>;
+  private groups: Partial<Record<DimKey, crossfilter.Group<number, number, Acc>>> = {};
 
   constructor(data: Data) {
     this.data = data;
@@ -91,7 +97,8 @@ export class Store {
       this.monthIdx[i] = m;
     }
     const lk = data.meta.lookups;
-    this.names = { month: months, cat: lk.cat, state: lk.state, seller: lk.seller, bucket: BUCKET_NAMES, late: LATE_NAMES, wday: WDAY_NAMES, pay: lk.pay ?? [] };
+    this.names = { month: months, cat: lk.cat, state: lk.state, seller: lk.seller, bucket: BUCKET_NAMES, late: LATE_NAMES, wday: WDAY_NAMES, pay: lk.pay ?? [],
+      hour: HOUR_NAMES, dist: DIST_NAMES, size: SIZE_NAMES, pband: PRICE_NAMES, inst: INST_NAMES, lbl: LATENESS_NAMES };
     // Funnel outcome per status code (names come from config/funnel.yml via meta.json).
     const f = data.meta.funnel ?? DEFAULT_FUNNEL;
     this.wonCode = lk.status.map((n) => f.won.includes(n));
@@ -119,13 +126,19 @@ export class Store {
       },
       late: (i) => (c.first[i] !== 1 ? -1 : c.late[i] == null ? 2 : (c.late[i] as number)),
       pay: (i) => (c.first[i] !== 1 || c.pay?.[i] == null ? -1 : (c.pay[i] as number)),
+      // Added for the Analyst Explorer (#48). Item-level: dist, size, pband. Order-level (first item row only): hour, inst, lbl.
+      hour: (i) => (c.first[i] !== 1 || c.hour?.[i] == null ? -1 : (c.hour[i] as number)),
+      dist: (i) => (c.dist?.[i] == null ? -1 : bandOf(c.dist[i] as number, DIST_EDGES)),
+      size: (i) => (c.vol?.[i] == null ? -1 : bandOf(c.vol[i] as number, SIZE_EDGES)),
+      pband: (i) => bandOf((c.price[i] as number) / 100, PRICE_EDGES),
+      inst: (i) => (c.first[i] !== 1 || c.inst?.[i] == null ? -1 : bandOf(c.inst[i] as number, INST_EDGES)),
+      lbl: (i) => (c.first[i] !== 1 ? -1 : latenessBand(c.late[i], c.deliv[i], c.est?.[i])),
     };
     this.dims = Object.fromEntries(DIM_KEYS.map((k) => [k, this.cf.dimension(this.val[k])])) as Record<DimKey, crossfilter.Dimension<number, number>>;
     const add = (a: Acc, i: number): Acc => this.step(a, i, 1);
     const rem = (a: Acc, i: number): Acc => this.step(a, i, -1);
+    this.addFn = add; this.remFn = rem;
     this.all = this.cf.groupAll<Acc>().reduce(add, rem, zero);
-    const g = (k: DimKey) => this.dims[k].group<number, Acc>().reduce(add, rem, zero);
-    this.groups = Object.fromEntries(DIM_KEYS.map((k) => [k, g(k)])) as Record<DimKey, crossfilter.Group<number, number, Acc>>;
     this.readUrl();
   }
 
@@ -151,6 +164,7 @@ export class Store {
 
   private step(a: Acc, i: number, s: 1 | -1): Acc {
     const c = this.data.cols;
+    a.it += s;
     a.rev += s * (c.price[i] as number);
     a.fr += s * (c.freight[i] as number);
     if (c.first[i] === 1) {
@@ -176,7 +190,23 @@ export class Store {
   total(): Acc { return this.all.value(); }
   /** Per-value accumulators for one dimension, ignoring that dimension's own filter (crossfilter semantics). */
   byValue(k: DimKey): Map<number, Acc> {
-    return new Map(this.groups[k].all().map((e) => [e.key, e.value]));
+    // Groups are made on first use: a dimension nobody reads as a group costs nothing on each filter change.
+    const g = (this.groups[k] ??= this.dims[k].group<number, Acc>().reduce(this.addFn, this.remFn, zero));
+    return new Map(g.all().map((e) => [e.key, e.value]));
+  }
+  /**
+   * Calls `fn` for every row that passes all filters except those on the dimensions named in `except` (crossfilter's
+   * "ignore my own filter" rule, for charts that need measures the accumulator does not hold). The month filter is the
+   * compare scope. Order-level dimensions fail on rows that are not an order's first item, as in the groups.
+   */
+  scan(except: DimKey[], fn: (i: number) => void): void {
+    const active = DIM_KEYS.filter((k) => !except.includes(k) && (k === 'month' ? this.scope : this.sel[k]).size > 0);
+    const sets = active.map((k) => (k === 'month' ? this.scope : this.sel[k]));
+    const fns = active.map((k) => this.val[k]);
+    outer: for (let i = 0; i < this.data.n; i++) {
+      for (let j = 0; j < fns.length; j++) if (!(sets[j] as Set<number>).has((fns[j] as (i: number) => number)(i))) continue outer;
+      fn(i);
+    }
   }
   /**
    * Light per-value, per-month totals for the Executive summary: for each dimension in `bys`, a table value -> Float64Array with
@@ -234,6 +264,11 @@ export class Store {
 
   // ---- writes ----
   toggle(k: DimKey, v: number): void { const s = this.sel[k]; if (s.has(v)) s.delete(v); else s.add(v); this.apply(k); }
+  /** Toggles several values at once with one redraw (a heat-map cell sets a weekday and an hour together). */
+  toggleMany(list: [DimKey, number][]): void {
+    for (const [k, v] of list) { const s = this.sel[k]; if (s.has(v)) s.delete(v); else s.add(v); this.refilterOne(k); }
+    this.writeUrl(); this.emit();
+  }
   clear(k: DimKey): void { this.sel[k].clear(); this.apply(k); }
   reset(): void { DIM_KEYS.forEach((k) => this.sel[k].clear()); this.refilter(); this.emit(); }
   subscribe(fn: () => void): void { this.subs.push(fn); }

@@ -85,9 +85,6 @@ footer{margin-top:40px;font-size:13px;color:var(--mut);border-top:1px solid var(
 .dd.on summary{border-color:var(--acc);font-weight:600}
 .ddl{position:absolute;z-index:20;top:calc(100% + 4px);left:0;min-width:200px;max-height:300px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .ddl label{display:flex;gap:8px;align-items:center;padding:4px 8px;font-size:14px;white-space:nowrap;cursor:pointer;border-radius:6px}.ddl label:hover{background:var(--soft)}
-.measure{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.mbtn{font:inherit;font-size:14px;padding:6px 12px;background:var(--card);color:var(--ink);border:0;cursor:pointer}
-.mbtn+.mbtn{border-left:1px solid var(--line)}.mbtn.on{background:var(--acc);color:var(--bg);font-weight:600}
 
 .xtbl th small{display:block;font-weight:400;font-size:11px;color:var(--mut)}
 
@@ -132,7 +129,6 @@ footer a[aria-current=page]{font-weight:600;color:var(--ink)}
 .seg button[aria-pressed=true],.seg button[aria-checked=true]{background:var(--acc);color:var(--acct)}
 .chip{background:var(--card);border-color:transparent}
 .tablewrap,.xtbl{border-radius:12px}
-.mbtn.on{color:var(--acct)}
 h1{letter-spacing:-.02em}
 
 /* Milestone 3: Executive summary (DECISIONS #46) */
@@ -168,3 +164,14 @@ h1{letter-spacing:-.02em}
 .tmap button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
 .tmap button:disabled{cursor:default;opacity:.55;background:var(--soft)!important}
 @media(max-width:1000px){.xtop,.xgrid3,.xgrid2{grid-template-columns:1fr}.xtiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Milestone 4: Analyst Explorer, layout C (DECISIONS #48) */
+.xfilters{margin-top:14px;padding:6px 0}
+.xgridc1{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;margin-top:16px}
+#card-repeat{margin-top:16px}
+.vtbl{table-layout:auto}
+.vtbl td.num{white-space:nowrap}
+.vtbl td small{display:inline;font-size:11px}
+.vtbl th small{display:block}
+.vtbl tfoot td{border-bottom:0}
+@media(max-width:1000px){.xgridc1{grid-template-columns:1fr}}
