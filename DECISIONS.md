@@ -223,3 +223,8 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 ### #43 The dataset is pulled with the Kaggle API (CP, 2026-12-15)
 - CP's standing instruction for this and future sessions: the Olist data comes from the Kaggle API (`python -m etl build --kaggle`, token in `KAGGLE_API_TOKEN`, never printed or committed; #17). `--zip` stays as a fallback only. Also in CLAUDE.md and STATE.md because project memory is off.
 - CP reported the Milestone 2 checks passed on real data (shell, theme, compare). CP asked for 4 to 5 alternative layouts and themes to choose from before more styling; shown as a mockup, nothing built yet.
+
+### #44 Visual style: Bento tiles, palette B "Ocean teal" (CP picked, 2026-12-15)
+- CP compared five layouts and six Bento palettes (mockups in the project's design page) and chose **Bento layout, palette B**. Applied as CSS tokens in `src/styles/dashboard.css`, no markup change: rounded cards (20 px), pill tabs (active = dark ink), pill toggles, pastel KPI tiles cycling mint, coral, sand and sky, teal accent for bars and active controls.
+- Light palette: ground `#e4eff1`, ink `#0e2e38`, accent `#0b7285`. A matching dark palette (deep teal ground, `#4cc2d6` accent, tinted dark tiles) sits behind the ☾ toggle. Light stays the default (#40). Green and red chips are kept in both modes (darker green and red in light for contrast on pastel tiles).
+- Not done: a per-tab restyle of charts beyond the colour tokens, accent-filled "Needs attention" panel (belongs to Milestone 3, Executive summary). Other layouts and palettes are not built.
