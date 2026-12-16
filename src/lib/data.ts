@@ -20,7 +20,7 @@ export interface Cols {
   deliv: Col; late: Col; review: Col; stage: Col;
   pay?: Col; // payment type of the order's largest payment (lookups.pay); first rows only; absent before the rebuild data
   repeat?: Col; // absent in files built before Milestone 4
-  inst?: Col; vol?: Col; // highest instalment count, package volume cm3 (Milestone 1 build onwards)
+  hour?: Col; cust?: Col; inst?: Col; paid?: Col; est?: Col; wt?: Col; vol?: Col; dist?: Col; // Milestone 1 rebuild fields (#38); absent in older builds
   appr?: Col; ship?: Col; // days from purchase to approval / carrier pick-up; absent before the 30-day funnel (#31)
 }
 export interface Data { meta: Meta; n: number; cols: Cols }

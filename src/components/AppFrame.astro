@@ -5,9 +5,10 @@ const { tiles = true } = Astro.props;
 ---
 <p id="status" class="note">Loading data…</p>
 <div id="app" hidden>
+  <slot name="top" />
   {tiles && <section class="tiles" id="tiles" aria-label="Key figures"></section>}
   {tiles && <p class="mut sm" id="tile-note"></p>}
-  <p class="note" id="ol-note" hidden>While a Delivery, Delivery time or Payment type filter is on, revenue and Avg order value count each order’s first item only (the delivery fields sit on that row).</p>
+  <p class="note" id="ol-note" hidden>While an order-level filter (Delivery, Delivery time, Payment type, Hour, Instalments or Lateness) is on, revenue and Avg order value count each order’s first item only (the delivery fields sit on that row).</p>
   <slot />
   {tiles && <details class="defs"><summary>Metric definitions</summary><dl id="defs"></dl></details>}
   <p class="mut sm" id="perf"></p>
