@@ -5,24 +5,25 @@ import AppFrame from '../components/AppFrame.astro';
 import ChartCard from '../components/ChartCard.astro';
 ---
 <Base title="Order funnel · E-Commerce Insight Hub">
-  <Shell page="funnel" title="Order funnel" lede="Orders placed (opportunities) and how many reach Approved, Shipped and Delivered (closed won). Click a month to see its funnel.">
-    <AppFrame>
+  <Shell page="funnel" title="Order funnel" lede="Every order is followed for 30 days after purchase. How many are approved, shipped and delivered (closed won) in that time, and how many are lost or still open. Click a month to see its funnel.">
+    <AppFrame tiles={false}>
       <section class="card" id="funnel-card">
         <h2 id="fun-title">Funnel</h2>
+        <p class="note" id="no-timing" hidden>This data file has no approval or shipping dates yet, so Approved and Shipped count orders that ever reached those steps. Re-run <code>python -m etl build</code> for the exact 30-day view.</p>
         <div id="funnel" class="fun"></div>
         <p class="note empty-inline" id="e-funnel" hidden>No orders match these filters.</p>
         <p class="mut sm" id="recon"></p>
       </section>
       <section class="grid">
         <div class="card wide">
-          <h2>Funnel by month of order</h2>
-          <p class="mut sm hint">Each row is the orders placed that month; the percentages are the share of those orders that reached each step. Click a row to filter.</p>
+          <h2>Funnel by month of order (<span data-win>30</span>-day window)</h2>
+          <p class="mut sm hint">Each row is the orders placed that month. Approved, Shipped and Delivered show the count and the share of the step before; Lost and Still open are shares of the orders placed. Click a row to filter.</p>
           <div class="tablewrap"><table id="mtable" class="xtbl"></table></div>
           <p class="note empty-inline" id="e-mtable" hidden>No orders match these filters.</p>
         </div>
-        <ChartCard id="trend" title="Share reaching each step, by month" wide hint="Lines: Approved, Shipped, Delivered as a share of that month’s orders. Click a point to filter by month." />
+        <ChartCard id="trend" title="Step-to-step conversion by month" wide hint="Approved as a share of ordered, Shipped of approved, Delivered of shipped. Click a point to filter by month." />
       </section>
-      <p class="mut sm">Won, lost and open come from the order status; Approved and Shipped from the timestamps (DECISIONS #24). Orders from the last weeks of the data can still be open, so recent months read lower.</p>
+      <p class="mut sm">Approved and Shipped use the approval and carrier dates; Delivered, lost and open come from the order status (DECISIONS #24). A delivery after day 30 counts as still open at day 30. Orders placed less than 30 days before the data ends are left out.</p>
     </AppFrame>
   </Shell>
 </Base>

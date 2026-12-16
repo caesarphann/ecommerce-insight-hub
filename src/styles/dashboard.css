@@ -90,3 +90,5 @@ footer{margin-top:40px;font-size:13px;color:var(--mut);border-top:1px solid var(
 .measure{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .mbtn{font:inherit;font-size:14px;padding:6px 12px;background:var(--card);color:var(--ink);border:0;cursor:pointer}
 .mbtn+.mbtn{border-left:1px solid var(--line)}.mbtn.on{background:var(--acc);color:var(--bg);font-weight:600}
+
+.xtbl th small{display:block;font-weight:400;font-size:11px;color:var(--mut)}

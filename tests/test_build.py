@@ -28,7 +28,7 @@ def test_grain_and_first_rows(built):
 def test_order_level_only_on_first_rows(built):
     out = built[2]
     later = out[out["first"] == 0]
-    assert later[["deliv", "late", "review", "stage", "repeat"]].isna().all().all()
+    assert later[["deliv", "late", "review", "stage", "repeat", "appr", "ship"]].isna().all().all()
     assert out.loc[out["first"] == 1, "stage"].notna().all()
 
 
@@ -126,6 +126,8 @@ def test_build_outputs_and_no_ids(built, tmp_path):
         "review",
         "stage",
         "repeat",
+        "appr",
+        "ship",
     }
     blob = (tmp_path / "orders.json").read_text() + (tmp_path / "meta.json").read_text()
     for needle in ("o1", '"c1"', '"u1"', "s001", "p1", "geolocation"):
@@ -175,3 +177,15 @@ def test_repeat_flag_marks_later_order_of_same_customer(built):
     assert 0 < first["repeat"].mean() < 1  # some repeat, some not
     # In the fixture customers pair up (u{i//2}), so repeat orders can be at most half of all orders.
     assert first["repeat"].sum() <= len(first) / 2 + 1
+
+
+def test_approval_and_ship_days_and_data_end(built):
+    from etl.build import data_end_day
+
+    out = built[2]
+    first = out[out["first"] == 1]
+    assert (first["appr"].dropna() >= 0).all()
+    assert (first["ship"].dropna() >= first["appr"].dropna().min()).all()
+    delivered = first[first["deliv"].notna()]
+    assert (delivered["ship"] <= delivered["deliv"]).all()  # fake data: pick-up before delivery
+    assert data_end_day(out) >= int((first["day"] + first["deliv"].fillna(0)).max())

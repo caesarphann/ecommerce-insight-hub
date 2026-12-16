@@ -6,13 +6,19 @@ export interface Acc {
   rev: number; fr: number; ord: number; dsum: number; dn: number; lsum: number; ln: number;
   rsum: number; rn: number; rep: number;
   /** Funnel (config/funnel.yml): orders approved, shipped, won, lost, still open; won orders with a review / rated 4-5. */
-  ap: number; sh: number; won: number; lost: number; open: number; hn: number; hp: number;
-  /** Orders that stopped at Ordered, Approved, Shipped without being won: stopLost[i] canceled/unavailable, stopOpen[i] still open. */
-  stopLost: number[]; stopOpen: number[];
+  won: number; lost: number; open: number; hn: number; hp: number;
+  /**
+   * 30-day funnel (DECISIONS #31), orders with a full window only. wn = orders tracked; wap, wsh, wwon = approved, shipped,
+   * delivered within the window; wlost[i] / wopen[i] = orders that stopped before Approved (0), before Shipped (1) or before
+   * Delivered (2) and were lost (canceled, unavailable) or still open at the end of the window; wlate = open ones delivered
+   * after the window; young = orders left out because the data ends before their window does.
+   */
+  wn: number; wap: number; wsh: number; wwon: number; wlost: number[]; wopen: number[]; wlate: number; young: number;
 }
 export const zero = (): Acc => ({
   rev: 0, fr: 0, ord: 0, dsum: 0, dn: 0, lsum: 0, ln: 0, rsum: 0, rn: 0, rep: 0,
-  ap: 0, sh: 0, won: 0, lost: 0, open: 0, hn: 0, hp: 0, stopLost: [0, 0, 0], stopOpen: [0, 0, 0],
+  won: 0, lost: 0, open: 0, hn: 0, hp: 0,
+  wn: 0, wap: 0, wsh: 0, wwon: 0, wlost: [0, 0, 0], wopen: [0, 0, 0], wlate: 0, young: 0,
 });
 
 export type DimKey = 'month' | 'cat' | 'state' | 'seller' | 'bucket' | 'late' | 'wday';
@@ -49,6 +55,8 @@ export class Store {
   private openCode: boolean[] = [];
   private stApproved = 1;
   private stShipped = 2;
+  private windowDays = 30;
+  private dataEnd = 0;
   private subs: (() => void)[] = [];
   private all: crossfilter.GroupAll<number, Acc>;
   private groups: Record<DimKey, crossfilter.Group<number, number, Acc>>;
@@ -81,6 +89,8 @@ export class Store {
     this.openCode = lk.status.map((n) => f.open.includes(n));
     this.stApproved = Math.max(0, lk.stage.indexOf('approved'));
     this.stShipped = Math.max(0, lk.stage.indexOf('shipped'));
+    this.windowDays = data.meta.funnel?.window_days ?? 30;
+    this.dataEnd = data.meta.data_end ?? Math.max(...(c.day as number[]));
     const epochDow = (new Date(`${data.meta.epoch}T00:00:00Z`).getUTCDay() + 6) % 7; // Monday = 0
     this.cf = crossfilter(Array.from({ length: data.n }, (_, i) => i));
     this.dims = {
@@ -106,6 +116,26 @@ export class Store {
     this.readUrl();
   }
 
+  /** One order's place in the 30-day funnel. Approval and shipping days come from `appr` and `ship` (absent in older builds: then reaching the stage counts). */
+  private window30(a: Acc, i: number, s: 1 | -1, st: number, sg: number, won: boolean): void {
+    const c = this.data.cols;
+    const w = this.windowDays;
+    if ((c.day[i] as number) + w > this.dataEnd) { a.young += s; return; }
+    a.wn += s;
+    const ad = c.appr ? c.appr[i] : sg >= this.stApproved ? 0 : null;
+    const sd = c.ship ? c.ship[i] : sg >= this.stShipped || won ? 0 : null;
+    const dd = c.deliv[i];
+    const r1 = ad != null && ad <= w;
+    const r2 = r1 && ((sd != null && sd <= w) || (won && dd != null && dd <= w));
+    const r3 = r2 && won && (dd == null || dd <= w);
+    if (r1) a.wap += s;
+    if (r2) a.wsh += s;
+    if (r3) { a.wwon += s; return; }
+    const stop = !r1 ? 0 : !r2 ? 1 : 2;
+    if (this.lostCode[st]) (a.wlost[stop] as number) += s;
+    else { (a.wopen[stop] as number) += s; if (won) a.wlate += s; }
+  }
+
   private step(a: Acc, i: number, s: 1 | -1): Acc {
     const c = this.data.cols;
     a.rev += s * (c.price[i] as number);
@@ -119,16 +149,12 @@ export class Store {
       if (c.repeat?.[i] === 1) a.rep += s;
       const st = c.status[i] as number, sg = c.stage[i] as number;
       const won = this.wonCode[st] === true;
-      if (sg >= this.stApproved) a.ap += s;
-      if (sg >= this.stShipped || won) a.sh += s;
       if (won) {
         a.won += s;
         if (r != null) { a.hn += s; if (r >= 4) a.hp += s; }
-      } else {
-        const stop = sg < this.stApproved ? 0 : sg < this.stShipped ? 1 : 2;
-        if (this.lostCode[st]) { a.lost += s; (a.stopLost[stop] as number) += s; }
-        else if (this.openCode[st]) { a.open += s; (a.stopOpen[stop] as number) += s; }
-      }
+      } else if (this.lostCode[st]) a.lost += s;
+      else if (this.openCode[st]) a.open += s;
+      this.window30(a, i, s, st, sg, won);
     }
     return a;
   }

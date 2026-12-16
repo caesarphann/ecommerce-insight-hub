@@ -1,21 +1,22 @@
-// Order funnel (DECISIONS #23, #24, #30): Ordered, Approved, Shipped, Delivered (= closed won), what dropped out
-// on the side, and the same funnel broken up by month of order.
+// Order funnel (DECISIONS #23, #24, #30, #31): every order is followed for 30 days after purchase. Ordered, Approved,
+// Shipped, Delivered (= closed won) count only what happened inside the window; lost and still-open orders sit on the side.
 import { int, monthLabel, pct, rate } from '../lib/format';
 import { mount, palette, type EOption } from '../lib/charts';
 import { $, startPage } from '../lib/page';
-import { makeTiles } from '../lib/tiles';
 import type { Acc } from '../lib/store';
 
-const STEPS = ['Ordered', 'Approved', 'Shipped', 'Delivered'];
-const COLORS = ['--s1', '--s1', '--s1', '--s3'];
 const MIN_W = 18; // narrowest trapezoid edge, % of the funnel width, so small steps stay readable
-
-const counts = (a: Acc): number[] => [a.ord, a.ap, a.sh, a.won];
+const counts = (a: Acc): number[] => [a.wn, a.wap, a.wsh, a.wwon];
+const sum = (xs: number[]): number => xs.reduce((x, y) => x + y, 0);
 
 void startPage(['trend'], (store) => {
   const meta = store.data.meta;
   const months = meta.months.months;
-  const tiles = makeTiles(store, ['won_rate', 'lost_rate', 'open_rate', 'ontime_rate', 'rated45_rate']);
+  const win = meta.funnel?.window_days ?? 30;
+  const steps = [`Ordered`, `Approved`, `Shipped`, `Delivered`];
+  const timed = store.data.cols.appr !== undefined;
+  document.querySelectorAll<HTMLElement>('[data-win]').forEach((e) => { e.textContent = String(win); });
+  $('no-timing').hidden = timed;
   const trend = mount($('c-trend'));
   trend.on('click', (p) => store.toggle('month', (p as { dataIndex: number }).dataIndex));
   const table = $('mtable');
@@ -28,52 +29,56 @@ void startPage(['trend'], (store) => {
   function drawFunnel(t: Acc): void {
     const c = counts(t);
     const sel = store.selected('month');
-    $('fun-title').textContent = sel.length ? `Funnel: orders placed in ${sel.map((i) => monthLabel(months[i] ?? '')).join(', ')}` : 'Funnel: all orders in view';
-    const w = c.map((v) => Math.max(MIN_W, (rate(v, t.ord) ?? 0) * 100));
-    const rows = STEPS.map((name, i) => {
+    $('fun-title').textContent = sel.length
+      ? `Orders placed in ${sel.map((i) => monthLabel(months[i] ?? '')).join(', ')}, followed for ${win} days`
+      : `All orders in view, followed for ${win} days`;
+    const w = c.map((v) => Math.max(MIN_W, (rate(v, t.wn) ?? 0) * 100));
+    const lost = sum(t.wlost), open = sum(t.wopen);
+    const rows = steps.map((name, i) => {
       const top = i === 0 ? 100 : (w[i - 1] as number), bot = w[i] as number;
       const l = (100 - top) / 2, r = 100 - l, bl = (100 - bot) / 2, br = 100 - bl;
       const prev = i === 0 ? null : rate(c[i] as number, c[i - 1] as number);
       const side = i < 3
-        ? `<div class="drop lost"><b>${int(t.stopLost[i] as number)}</b><span>${pct(rate(t.stopLost[i] as number, t.ord) ?? 0)}</span></div>`
-          + `<div class="drop open"><b>${int(t.stopOpen[i] as number)}</b><span>${pct(rate(t.stopOpen[i] as number, t.ord) ?? 0)}</span></div>`
-        : `<div class="drop lost tot"><b>${int(t.lost)}</b><span>${pct(rate(t.lost, t.ord) ?? 0)} in total</span></div>`
-          + `<div class="drop open tot"><b>${int(t.open)}</b><span>${pct(rate(t.open, t.ord) ?? 0)} in total</span></div>`;
+        ? `<div class="drop lost"><b>${int(t.wlost[i] as number)}</b><span>${pct(rate(t.wlost[i] as number, t.wn) ?? 0)} of ordered</span></div>`
+          + `<div class="drop open"><b>${int(t.wopen[i] as number)}</b><span>${pct(rate(t.wopen[i] as number, t.wn) ?? 0)} of ordered</span></div>`
+        : `<div class="drop lost tot"><b>${int(lost)}</b><span>${pct(rate(lost, t.wn) ?? 0)} in total</span></div>`
+          + `<div class="drop open tot"><b>${int(open)}</b><span>${pct(rate(open, t.wn) ?? 0)} in total${t.wlate ? ` · ${int(t.wlate)} delivered after day ${win}` : ''}</span></div>`;
+      const label = i === 0 ? 'Orders placed' : i === 3 ? `Delivered by day ${win}` : `${name} by day ${win}`;
       return `<div class="frow"><div class="fname">${name}${i === 3 ? '<small>closed won</small>' : ''}</div>`
-        + `<div class="ftrap"><div class="shape" style="background:var(${COLORS[i]});clip-path:polygon(${l}% 0,${r}% 0,${br}% 100%,${bl}% 100%)"></div>`
-        + `<div class="ftxt"><b>${pct(rate(c[i] as number, t.ord) ?? 0)}</b> (${int(c[i] as number)})`
-        + `<small>${prev === null ? 'of orders placed' : `${pct(prev)} of the step before`}</small></div></div>`
+        + `<div class="ftrap"><div class="shape" style="background:var(${i === 3 ? '--s3' : '--s1'});clip-path:polygon(${l}% 0,${r}% 0,${br}% 100%,${bl}% 100%)"></div>`
+        + `<div class="ftxt"><b>${int(c[i] as number)}</b>`
+        + `<small>${prev === null ? label : i === 1 ? `${pct(prev)} of ordered` : `${pct(prev)} of ${steps[i - 1]?.toLowerCase()} · ${pct(rate(c[i] as number, t.wn) ?? 0)} of ordered`}</small></div></div>`
         + `<div class="fside">${side}</div></div>`;
     }).join('');
-    $('funnel').innerHTML = `<div class="frow fhead"><div></div><div>Share of orders placed (count)</div>`
-      + `<div class="fside"><div>Lost<small>canceled or unavailable</small></div><div>Still open<small>not completed yet</small></div></div></div>${rows}`
-      + `<p class="mut sm fnote">Right-hand columns: orders that stopped at that step (rows Ordered to Shipped) and the totals (row Delivered).</p>`;
-    $('recon').textContent = `${int(t.won)} delivered + ${int(t.lost)} lost + ${int(t.open)} still open = ${int(t.won + t.lost + t.open)} orders (${int(t.ord)} placed).`
-      + (t.won + t.lost + t.open === t.ord ? '' : ' The statuses do not add up: check the build.');
+    $('funnel').innerHTML = `<div class="frow fhead"><div></div><div>Orders that reached each step within ${win} days of purchase</div>`
+      + `<div class="fside"><div>Lost<small>canceled or unavailable</small></div><div>Still open at day ${win}<small>not delivered, not lost</small></div></div></div>${rows}`
+      + `<p class="mut sm fnote">Right-hand columns: orders that stopped before the step on that row (Delivered row: totals).</p>`;
+    $('recon').textContent = `${int(t.wwon)} delivered + ${int(lost)} lost + ${int(open)} still open = ${int(t.wwon + lost + open)} orders followed for ${win} days.`
+      + (t.wwon + lost + open === t.wn ? '' : ' The counts do not add up: check the build.')
+      + (t.young ? ` ${int(t.young)} more orders were placed less than ${win} days before the data ends and are left out.` : '');
   }
 
+  const pc = (n: number, d: number, shade = true): string => {
+    const v = rate(n, d);
+    return `<td class="num"${shade && v !== null ? ` style="background:color-mix(in srgb, var(--s1) ${Math.round(8 + v * 42)}%, transparent)"` : ''}>${int(n)} · ${v === null ? '–' : pct(v)}</td>`;
+  };
   function drawTable(): void {
     const bm = store.byValue('month');
     const tot = store.total();
-    const shade = (v: number | null) => (v === null ? '' : ` style="background:color-mix(in srgb, var(--s1) ${Math.round(8 + v * 42)}%, transparent)"`);
-    const cell = (n: number, d: number) => { const v = rate(n, d); return `<td class="num"${shade(v)}>${v === null ? '–' : pct(v)}</td>`; };
-    const body = months.map((m, i) => ({ i, m, a: bm.get(i) })).filter((r) => r.a && r.a.ord > 0).map(({ i, m, a }) => {
-      const x = a as Acc;
-      return `<tr data-code="${i}" tabindex="0" class="${store.isSelected('month', i) ? 'on' : ''}"><td>${monthLabel(m)}${meta.months.partial[i] ? ' <span class="mut">(partial)</span>' : ''}</td>`
-        + `<td class="num">${int(x.ord)}</td>${cell(x.ap, x.ord)}${cell(x.sh, x.ord)}${cell(x.won, x.ord)}`
-        + `<td class="num">${int(x.lost)}</td><td class="num">${int(x.open)}</td></tr>`;
-    }).join('');
-    const foot = `<tr class="tot"><td>All in view</td><td class="num">${int(tot.ord)}</td>${cell(tot.ap, tot.ord)}${cell(tot.sh, tot.ord)}${cell(tot.won, tot.ord)}`
-      + `<td class="num">${int(tot.lost)}</td><td class="num">${int(tot.open)}</td></tr>`;
-    table.innerHTML = '<thead><tr><th>Month of order</th><th class="num">Ordered</th><th class="num">Approved</th><th class="num">Shipped</th>'
-      + '<th class="num">Delivered (won)</th><th class="num">Lost</th><th class="num">Still open</th></tr></thead>'
-      + `<tbody>${body}</tbody><tfoot>${foot}</tfoot>`;
+    const line = (a: Acc) => `<td class="num">${int(a.wn)}</td>${pc(a.wap, a.wn)}${pc(a.wsh, a.wap)}${pc(a.wwon, a.wsh)}${pc(sum(a.wlost), a.wn, false)}${pc(sum(a.wopen), a.wn, false)}`;
+    const body = months.map((m, i) => ({ i, m, a: bm.get(i) })).filter((r) => r.a && r.a.wn > 0).map(({ i, m, a }) =>
+      `<tr data-code="${i}" tabindex="0" class="${store.isSelected('month', i) ? 'on' : ''}"><td>${monthLabel(m)}${meta.months.partial[i] ? ' <span class="mut">(partial)</span>' : ''}</td>${line(a as Acc)}</tr>`).join('');
+    table.innerHTML = `<thead><tr><th>Month of order</th><th class="num">Orders placed</th><th class="num">Approved<small>% of ordered</small></th>`
+      + `<th class="num">Shipped<small>% of approved</small></th><th class="num">Delivered (won)<small>% of shipped</small></th>`
+      + `<th class="num">Lost<small>% of ordered</small></th><th class="num">Still open at day ${win}<small>% of ordered</small></th></tr></thead>`
+      + `<tbody>${body}</tbody><tfoot><tr class="tot"><td>All in view</td>${line(tot)}</tr></tfoot>`;
   }
 
   function drawTrend(): void {
     const p = palette();
     const bm = store.byValue('month');
-    const series = [['Approved', (a: Acc) => a.ap, p.s1], ['Shipped', (a: Acc) => a.sh, p.s2], ['Delivered', (a: Acc) => a.won, p.s3]] as const;
+    const series = [['Approved (of ordered)', (a: Acc) => rate(a.wap, a.wn), p.s1], ['Shipped (of approved)', (a: Acc) => rate(a.wsh, a.wap), p.s2],
+      ['Delivered (of shipped)', (a: Acc) => rate(a.wwon, a.wsh), p.s3]] as const;
     const sel = new Set(store.selected('month'));
     const axis = { axisLine: { lineStyle: { color: p.line } }, axisLabel: { color: p.mut }, splitLine: { lineStyle: { color: p.line } } };
     trend.setOption({
@@ -85,18 +90,20 @@ void startPage(['trend'], (store) => {
       yAxis: { type: 'value', ...axis, min: 0, max: 100, axisLabel: { color: p.mut, formatter: '{value}%' } },
       series: series.map(([name, f, color]) => ({
         type: 'line', name, symbol: 'circle', symbolSize: 8, lineStyle: { color, width: 2 }, itemStyle: { color },
-        data: months.map((_, i) => { const a = bm.get(i); return a && a.ord > 0 ? { value: (f(a) / a.ord) * 100, itemStyle: { color, opacity: sel.size && !sel.has(i) ? 0.35 : 1 } } : null; }),
+        data: months.map((_, i) => { const a = bm.get(i); const v = a && a.wn > 0 ? f(a) : null; return v === null ? null : { value: v * 100, itemStyle: { color, opacity: sel.size && !sel.has(i) ? 0.35 : 1 } }; }),
       })),
     } as EOption, true);
   }
 
   return (empty) => {
-    tiles();
-    $('e-funnel').hidden = !empty;
-    $('funnel').hidden = empty;
-    $('e-mtable').hidden = !empty;
-    table.hidden = empty;
-    if (empty) { $('recon').textContent = ''; return; }
+    const none = empty || store.total().wn === 0;
+    $('e-funnel').hidden = !none;
+    $('funnel').hidden = none;
+    $('e-mtable').hidden = !none;
+    table.hidden = none;
+    $('e-trend').hidden = !none;
+    $('c-trend').style.visibility = none ? 'hidden' : 'visible';
+    if (none) { $('recon').textContent = ''; return; }
     drawFunnel(store.total());
     drawTable();
     drawTrend();
