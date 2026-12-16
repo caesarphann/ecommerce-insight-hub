@@ -17,11 +17,11 @@ import ChartCard from '../components/ChartCard.astro';
       <section class="grid">
         <div class="card wide">
           <h2>Funnel by month of order (<span data-win>30</span>-day window)</h2>
-          <p class="mut sm hint">Each row is the orders placed that month. Approved, Shipped and Delivered show the count and the share of the step before; Lost and Still open are shares of the orders placed. Click a row to filter.</p>
+          <p class="mut sm hint">Each row is the orders placed that month. Approved, Shipped, Delivered, Lost and Still open show the count and the share of the orders placed. Click a row to filter.</p>
           <div class="tablewrap"><table id="mtable" class="xtbl"></table></div>
           <p class="note empty-inline" id="e-mtable" hidden>No orders match these filters.</p>
         </div>
-        <ChartCard id="trend" title="Step-to-step conversion by month" wide hint="Approved as a share of ordered, Shipped of approved, Delivered of shipped. Click a point to filter by month." />
+        <ChartCard id="trend" title="Share of orders reaching each step, by month" wide hint="Approved, Shipped and Delivered as a share of the orders placed that month. Click a point to filter by month." />
       </section>
       <p class="mut sm">Approved and Shipped use the approval and carrier dates; Delivered, lost and open come from the order status (DECISIONS #24). A delivery after day 30 counts as still open at day 30. Orders placed less than 30 days before the data ends are left out.</p>
     </AppFrame>

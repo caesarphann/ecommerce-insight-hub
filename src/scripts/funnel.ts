@@ -64,11 +64,11 @@ void startPage(['trend'], (store) => {
   function drawTable(): void {
     const bm = store.byValue('month');
     const tot = store.total();
-    const line = (a: Acc) => `<td class="num">${int(a.wn)}</td>${pc(a.wap, a.wn)}${pc(a.wsh, a.wap)}${pc(a.wwon, a.wsh)}${pc(sum(a.wlost), a.wn, false)}${pc(sum(a.wopen), a.wn, false)}`;
+    const line = (a: Acc) => `<td class="num">${int(a.wn)}</td>${pc(a.wap, a.wn)}${pc(a.wsh, a.wn)}${pc(a.wwon, a.wn)}${pc(sum(a.wlost), a.wn, false)}${pc(sum(a.wopen), a.wn, false)}`;
     const body = months.map((m, i) => ({ i, m, a: bm.get(i) })).filter((r) => r.a && r.a.wn > 0).map(({ i, m, a }) =>
       `<tr data-code="${i}" tabindex="0" class="${store.isSelected('month', i) ? 'on' : ''}"><td>${monthLabel(m)}${meta.months.partial[i] ? ' <span class="mut">(partial)</span>' : ''}</td>${line(a as Acc)}</tr>`).join('');
     table.innerHTML = `<thead><tr><th>Month of order</th><th class="num">Orders placed</th><th class="num">Approved<small>% of ordered</small></th>`
-      + `<th class="num">Shipped<small>% of approved</small></th><th class="num">Delivered (won)<small>% of shipped</small></th>`
+      + `<th class="num">Shipped<small>% of ordered</small></th><th class="num">Delivered (won)<small>% of ordered</small></th>`
       + `<th class="num">Lost<small>% of ordered</small></th><th class="num">Still open at day ${win}<small>% of ordered</small></th></tr></thead>`
       + `<tbody>${body}</tbody><tfoot><tr class="tot"><td>All in view</td>${line(tot)}</tr></tfoot>`;
   }
@@ -76,8 +76,8 @@ void startPage(['trend'], (store) => {
   function drawTrend(): void {
     const p = palette();
     const bm = store.byValue('month');
-    const series = [['Approved (of ordered)', (a: Acc) => rate(a.wap, a.wn), p.s1], ['Shipped (of approved)', (a: Acc) => rate(a.wsh, a.wap), p.s2],
-      ['Delivered (of shipped)', (a: Acc) => rate(a.wwon, a.wsh), p.s3]] as const;
+    const series = [['Approved', (a: Acc) => rate(a.wap, a.wn), p.s1], ['Shipped', (a: Acc) => rate(a.wsh, a.wn), p.s2],
+      ['Delivered', (a: Acc) => rate(a.wwon, a.wn), p.s3]] as const;
     const sel = new Set(store.selected('month'));
     // The y-axis starts at 80% (the rates all sit near the top); it drops to the next 10% only if a month falls below.
     const lowest = Math.min(100, ...months.flatMap((_, i) => { const a = bm.get(i); return a && a.wn > 0 ? series.map(([, f]) => f(a)).filter((v): v is number => v !== null).map((v) => v * 100) : []; }));
