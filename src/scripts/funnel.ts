@@ -37,7 +37,6 @@ void startPage(['trend'], (store) => {
     const rows = steps.map((name, i) => {
       const top = i === 0 ? 100 : (w[i - 1] as number), bot = w[i] as number;
       const l = (100 - top) / 2, r = 100 - l, bl = (100 - bot) / 2, br = 100 - bl;
-      const prev = i === 0 ? null : rate(c[i] as number, c[i - 1] as number);
       const side = i < 3
         ? `<div class="drop lost"><b>${int(t.wlost[i] as number)}</b><span>${pct(rate(t.wlost[i] as number, t.wn) ?? 0)} of ordered</span></div>`
           + `<div class="drop open"><b>${int(t.wopen[i] as number)}</b><span>${pct(rate(t.wopen[i] as number, t.wn) ?? 0)} of ordered</span></div>`
