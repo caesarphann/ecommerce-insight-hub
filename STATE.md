@@ -21,4 +21,4 @@ Data is pulled with the Kaggle API (`--kaggle`, #43); `--zip` is only a fallback
 
 ## 5. Exact next step
 CP: check the Executive summary on real data and merge the Milestone 3 PR; answer the #46 questions; then start Milestone 4 (Analyst Explorer) in a new thread.
-**Open items (recap every session):** (1) hub card opens dashboard directly (hub repo), (2) real hub thumbnail, (3) README source URL, author, licence (needs CP), (4) decide whether to commit `meta.json` and `insights.json`, (5) optional later: scheduled refresh (out for this repo, #10) or start Project 2.
+**Open items (recap every session):** (1) hub card opens dashboard directly (hub repo), (2) real hub thumbnail, (3) README credit: done 2026-12-16 (Olist, CC BY-NC-SA 4.0, Kaggle URL), (4) decide whether to commit `meta.json` and `insights.json`, (5) optional later: scheduled refresh (out for this repo, #10) or start Project 2.
