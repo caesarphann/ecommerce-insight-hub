@@ -249,3 +249,9 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 - CP: the month axis of the on-time vs review chart was cluttered; show only the latest 12 months. Done for that chart and the top-10 seller share chart (latest 12 full months, labels like "Aug 18", no rotation). Layout options for the on-time vs review chart were offered (A stacked panels, B bars plus line, C small multiples with the latest value): mockup `mockup/ontime/ontime-options.png`. CP picked **A, two stacked charts** (on-time rate above, average review below, shared months). Built. On the two line charts a click anywhere in a month's column picks that month, not only on the dot.
 - Month labels on the on-time vs review and top-10 seller charts are tilted 45 degrees (CP, 2026-12-15).
 - The state tile map sits at the bottom of the Operations tab (CP, 2026-12-15).
+
+## 2026-12-16 PT · Session 19: Operations layout tweak and publish planning
+
+### #48 State map sits above the "More Operations charts" placeholder (CP, 2026-12-16; refines #47)
+- CP (screenshot): on Operations, swap the two cards so "Where revenue comes from (by state)" comes before the "More Operations charts arrive in Milestone 6" card. Done in `src/pages/operations.astro` (move only, no logic change). The placeholder is now the last card, which is where new Milestone 6 charts will land.
+- Publish plan: proposed to CP, not yet approved (see the thread). No data committed, hub untouched.
