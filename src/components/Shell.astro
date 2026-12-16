@@ -10,7 +10,7 @@ const hubPage = base.endsWith('/live/') ? base.slice(0, -'live/'.length) : null;
 const tabs: { id: PageId; label: string; href: string }[] = [
   { id: 'summary', label: 'Executive summary', href: base },
   { id: 'explorer', label: 'Analyst Explorer', href: `${base}explorer/` },
-  { id: 'finance', label: 'Finance', href: `${base}finance/` },
+  // Finance is hidden until its milestone ships (publish plan, 2026-12-16); the page still exists at /finance/.
   { id: 'operations', label: 'Operations', href: `${base}operations/` },
 ];
 // Views from before the rebuild: still reachable, not in the tab bar; each is replaced by a later milestone (#37). The funnel now lives in Operations (#41).
