@@ -10,11 +10,16 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from . import config
 from .insights import build_insights
-from .schema import ORDER_COLS, schema
+from .schema import ORDER_COLS, ORDER_LEVEL, schema
+
+ORDER_LEVEL_NEW = [
+    c for c in ORDER_LEVEL if c not in ("deliv", "late", "review", "stage", "repeat", "appr", "ship")
+]
 
 TS_COLS = [
     "order_purchase_timestamp",
@@ -44,6 +49,48 @@ def _codes(series: pd.Series, order: list[str]) -> pd.Series:
     if missing:
         raise ValueError(f"values not in config lookup: {missing}")
     return series.map(idx).astype("int64")
+
+
+def payments_per_order(pay: pd.DataFrame, types: list[str]) -> pd.DataFrame:
+    """One row per order (DECISIONS #38): main type (largest payment), number of types, total paid in
+    cents and the highest instalment count. Aggregating here keeps revenue from being counted once per payment
+    row."""
+    p = pay.copy()
+    p["payment_value"] = pd.to_numeric(p["payment_value"], errors="raise")
+    p["payment_installments"] = pd.to_numeric(p["payment_installments"], errors="raise")
+    p["payment_sequential"] = pd.to_numeric(p["payment_sequential"], errors="raise")
+    p["pay"] = _codes(p["payment_type"], types)
+    main = (
+        p.sort_values(["order_id", "payment_value", "payment_sequential"], ascending=[True, False, True])
+        .drop_duplicates("order_id")
+        .set_index("order_id")["pay"]
+    )
+    g = p.groupby("order_id")
+    return pd.DataFrame(
+        {
+            "pay": main,
+            "npay": g["pay"].nunique(),
+            "paid": (g["payment_value"].sum() * 100).round().astype("int64"),
+            "inst": g["payment_installments"].max().astype("int64"),
+        }
+    ).reset_index()
+
+
+def zip_distance_km(zip_a: pd.Series, zip_b: pd.Series, geo: pd.DataFrame) -> pd.Series:
+    """Straight-line (haversine) distance in whole km between two zip prefixes, from the mean lat/long of each
+    prefix. Approximate: a prefix is an area, not an address. Missing when a prefix has no coordinates."""
+    g = geo.copy()
+    g["lat"] = pd.to_numeric(g["geolocation_lat"], errors="raise")
+    g["lng"] = pd.to_numeric(g["geolocation_lng"], errors="raise")
+    centre = g.groupby("geolocation_zip_code_prefix")[["lat", "lng"]].mean()
+    la1, lo1 = zip_a.map(centre["lat"]), zip_a.map(centre["lng"])
+    la2, lo2 = zip_b.map(centre["lat"]), zip_b.map(centre["lng"])
+    r1, r2 = np.radians(la1.astype(float)), np.radians(la2.astype(float))
+    dphi = r2 - r1
+    dlam = np.radians(lo2.astype(float) - lo1.astype(float))
+    h = np.sin(dphi / 2) ** 2 + np.cos(r1) * np.cos(r2) * np.sin(dlam / 2) ** 2
+    km = 2 * 6371.0 * np.arcsin(np.sqrt(h))
+    return km.round().astype("Int64")
 
 
 def transform(frames: dict[str, pd.DataFrame], cfg: dict[str, Any]) -> tuple[pd.DataFrame, dict[str, Any]]:
@@ -77,6 +124,9 @@ def transform(frames: dict[str, pd.DataFrame], cfg: dict[str, Any]) -> tuple[pd.
     o["late"] = pd.Series(pd.NA, index=o.index, dtype="Int64")
     has = delivered.notna() & est.notna()
     o.loc[has, "late"] = (delivered[has].dt.normalize() > est[has]).astype("int64")
+    o["hour"] = purchase.dt.hour.astype("Int64")
+    # Whole days from purchase to the promised delivery date (the promise shown at checkout).
+    o["est"] = (est - purchase.dt.normalize()).dt.days.astype("Int64")
     stage = pd.Series(0, index=o.index, dtype="int64")
     for i, s in enumerate(cfg["stages"]):
         stage = stage.where(o[s["column"]].isna(), i)
@@ -85,7 +135,18 @@ def transform(frames: dict[str, pd.DataFrame], cfg: dict[str, Any]) -> tuple[pd.
     # here only and never published.
     o = o.sort_values(["order_purchase_timestamp", "order_id"], kind="stable")
     o["repeat"] = (o.groupby("customer_unique_id").cumcount() > 0).astype("Int64")
+    # Customer code (DECISIONS #38): the person's id becomes a number in order of first purchase, so repeat
+    # analysis can group orders without publishing the id. Same person, same code.
+    o["cust"] = pd.Series(pd.factorize(o["customer_unique_id"])[0], index=o.index).astype("Int64")
     o = o.sort_index()
+    o = o.merge(
+        payments_per_order(frames["payments"], cfg["payment_types"]),
+        on="order_id",
+        how="left",
+        validate="1:1",
+    )
+    for c in ("pay", "npay", "paid", "inst"):
+        o[c] = o[c].astype("Int64")
     # One review per order: the most recent (the raw data has a few orders with several).
     rv = frames["reviews"].copy()
     rv["review_score"] = pd.to_numeric(rv["review_score"], errors="raise")
@@ -99,12 +160,25 @@ def transform(frames: dict[str, pd.DataFrame], cfg: dict[str, Any]) -> tuple[pd.
         raise ValueError("order items whose order is missing")
     prod = frames["products"].merge(frames["translation"], on="product_category_name", how="left")
     prod["cat_name"] = prod["product_category_name_english"].fillna(prod["product_category_name"])
-    df = df.merge(prod[["product_id", "cat_name"]], on="product_id", how="left", validate="m:1")
+    for c in ("product_weight_g", "product_length_cm", "product_height_cm", "product_width_cm"):
+        prod[c] = pd.to_numeric(prod[c], errors="coerce")
+    prod["wt"] = prod["product_weight_g"].round().astype("Int64")
+    prod["vol"] = (
+        (prod["product_length_cm"] * prod["product_height_cm"] * prod["product_width_cm"])
+        .round()
+        .astype("Int64")
+    )  # cm3
+    df = df.merge(prod[["product_id", "cat_name", "wt", "vol"]], on="product_id", how="left", validate="m:1")
+    # Seller to customer distance per item (an order can have several sellers).
+    sel = frames["sellers"].drop_duplicates("seller_id").set_index("seller_id")["seller_zip_code_prefix"]
+    df["dist"] = zip_distance_km(
+        df["seller_id"].map(sel), df["customer_zip_code_prefix"], frames["geolocation"]
+    )
     df["cat_name"] = df["cat_name"].fillna(cfg["unknown_category"])
     df["first"] = (df["order_item_id"] == df.groupby("order_id")["order_item_id"].transform("min")).astype(
         "int64"
     )
-    for c in ("deliv", "late", "review", "stage", "repeat", "appr", "ship"):
+    for c in ("deliv", "late", "review", "stage", "repeat", "appr", "ship", *ORDER_LEVEL_NEW):
         df[c] = df[c].where(df["first"] == 1, pd.NA).astype("Int64")
 
     # Drop the excluded months (DECISIONS #32); later steps (lookups, seller ranks, totals) see the rest.
@@ -142,14 +216,24 @@ def transform(frames: dict[str, pd.DataFrame], cfg: dict[str, Any]) -> tuple[pd.
             "repeat": df["repeat"],
             "appr": df["appr"],
             "ship": df["ship"],
+            **{c: df[c] for c in ORDER_COLS[15:]},
         }
     )
     out = out.sort_values(["day", "first"], ascending=[True, False], kind="stable").reset_index(drop=True)[
         ORDER_COLS
     ]
     stage_names = [s["name"] for s in cfg["stages"]]
-    schema(len(cats), len(states), len(sellers), len(statuses), len(stage_names)).validate(out)
-    lookups = {"cat": cats, "state": states, "seller": sellers, "status": statuses, "stage": stage_names}
+    schema(
+        len(cats), len(states), len(sellers), len(statuses), len(stage_names), len(cfg["payment_types"])
+    ).validate(out)
+    lookups = {
+        "cat": cats,
+        "state": states,
+        "seller": sellers,
+        "status": statuses,
+        "stage": stage_names,
+        "pay": list(cfg["payment_types"]),
+    }
     return out, lookups
 
 

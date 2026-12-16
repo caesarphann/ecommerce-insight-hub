@@ -183,3 +183,16 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 - Late-rate target: starts at 5%, and is a control: a fixed value CP types, or the average of the last 7, 30 or 90 days.
 - New data needed (under #36): order hour, customer id (repeat), payments per order (type, instalments; aggregated per order to avoid row fan-out), product weight and size, seller-to-customer distance from zip lat/long (approximate), optional estimated delivery date. Check `orders.json` size stays fast to load.
 - Milestones (one per session, CP checks each): 1 data, 2 shell + theme + compare toggle, 3 Executive summary, 4 Analyst Explorer, 5 Funnel, 6 Finance and Operations tabs. PR 6 is merged first. Mockups in project files `ecommerce-insight-hub/mockup/` (sample numbers).
+
+## 2026-12-16 PT · Session 16: Milestone 1 of the rebuild (data)
+
+### #38 New ETL fields for the rebuild (Milestone 1, under #36 and #37)
+- 10 new columns in `orders.json`, all integers: order-level (first rows only, like #3): `hour` (0 to 23), `cust`, `pay`, `npay`, `paid` (cents), `inst`, `est`; item-level (every row): `wt` (grams), `vol` (cm3 = length x height x width), `dist` (km).
+- `cust`: the customer's id is **not** published; it becomes a number in order of first purchase (same person, same code). Enough for repeat analysis and smaller than an id string. `repeat` stays.
+- Payments are aggregated **per order before joining** to items, so revenue is never multiplied: `pay` = type of the largest payment (ties: first), `npay` = number of different types, `paid` = total in cents, `inst` = highest instalment count. Order payment totals include freight and vouchers, so `paid` is not Revenue; the dashboard's Revenue stays item price. Orders with no payment rows get empty values. `meta.json` lookups gain `pay` (list in `datasets/olist.yml` `payment_types`; an unlisted type fails the build).
+- `dist`: straight-line (haversine) km between the seller's and the customer's zip prefix, using the mean lat/long of each prefix from the geolocation file. **Approximate** (a prefix is an area). Per item, since one order can have several sellers; order-level charts use the first row. Empty when a prefix has no coordinates. Coordinates and zips are never published.
+- `est`: whole days from purchase date to the promised delivery date. `wt`/`vol`: empty when the product has no value (a few products have no size; some weights are 0).
+- Config, not code: new files and columns are listed in `datasets/olist.yml`. The CSV export gains 10 readable columns.
+- Size: a 100k-order synthetic build (worst case, random values) is about 14 MB raw and 2.1 MB gzipped for 156k rows (was 7.6 MB / 1.2 MB). The real data has about 113k rows, so expect roughly 10 MB raw and 1.5 MB gzipped; Cloudflare compresses it. Test `test_size_budget` guards bytes per row. CP: confirm the real number after rebuilding.
+- Nothing in the site reads the new columns yet; the existing pages are unchanged. Later milestones (2 to 6, #37) use them.
+

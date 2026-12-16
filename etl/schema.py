@@ -21,12 +21,40 @@ ORDER_COLS = [
     "repeat",
     "appr",
     "ship",
+    "hour",
+    "cust",
+    "pay",
+    "npay",
+    "paid",
+    "inst",
+    "est",
+    "wt",
+    "vol",
+    "dist",
 ]
 
-ORDER_LEVEL = ["deliv", "late", "review", "stage", "repeat", "appr", "ship"]
+# Item-level product and seller fields (`wt`, `vol`, `dist`) are on every row; the rest are order-level.
+ORDER_LEVEL = [
+    "deliv",
+    "late",
+    "review",
+    "stage",
+    "repeat",
+    "appr",
+    "ship",
+    "hour",
+    "cust",
+    "pay",
+    "npay",
+    "paid",
+    "inst",
+    "est",
+]
 
 
-def schema(n_cat: int, n_state: int, n_seller: int, n_status: int, n_stage: int) -> pa.DataFrameSchema:
+def schema(
+    n_cat: int, n_state: int, n_seller: int, n_status: int, n_stage: int, n_pay: int = 5
+) -> pa.DataFrameSchema:
     def code(n: int) -> pa.Column:
         return pa.Column("int64", pa.Check.in_range(0, n - 1))
 
@@ -48,6 +76,16 @@ def schema(n_cat: int, n_state: int, n_seller: int, n_status: int, n_stage: int)
             "repeat": pa.Column("Int64", pa.Check.isin([0, 1]), **nullable),
             "appr": pa.Column("Int64", **nullable),
             "ship": pa.Column("Int64", **nullable),
+            "hour": pa.Column("Int64", pa.Check.in_range(0, 23), **nullable),
+            "cust": pa.Column("Int64", pa.Check.ge(0), **nullable),
+            "pay": pa.Column("Int64", pa.Check.in_range(0, n_pay - 1), **nullable),
+            "npay": pa.Column("Int64", pa.Check.ge(1), **nullable),
+            "paid": pa.Column("Int64", pa.Check.ge(0), **nullable),
+            "inst": pa.Column("Int64", pa.Check.ge(0), **nullable),
+            "est": pa.Column("Int64", **nullable),
+            "wt": pa.Column("Int64", pa.Check.ge(0), **nullable),
+            "vol": pa.Column("Int64", pa.Check.ge(0), **nullable),
+            "dist": pa.Column("Int64", pa.Check.ge(0), **nullable),
         },
         strict=True,
         ordered=True,
