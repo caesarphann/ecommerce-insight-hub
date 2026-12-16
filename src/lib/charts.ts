@@ -37,7 +37,7 @@ export function barView(el: HTMLElement, store: Store, key: DimKey) {
     draw(next: Row[], cfg: BarCfg = {}): void {
       rows = next;
       const p = palette();
-      const any = store.hasFilter(key);
+      const any = key === 'month' ? store.monthScope().size > 0 : store.hasFilter(key);
       const axis = { axisLine: { lineStyle: { color: p.line } }, axisLabel: { color: p.mut }, splitLine: { lineStyle: { color: p.line } } };
       const fmt = cfg.fmt ?? ((v: number) => String(v));
       const cat = { type: 'category' as const, data: rows.map((r) => r.label), ...axis, splitLine: { show: false },
@@ -46,7 +46,7 @@ export function barView(el: HTMLElement, store: Store, key: DimKey) {
       const bars = {
         type: 'bar' as const, name: 'bars',
         data: rows.map((r) => ({ value: r.value, itemStyle: {
-          color: p.s1, opacity: fade(store.isSelected(key, r.code), any) * (r.partial ? 0.55 : 1),
+          color: p.s1, opacity: fade(store.inScope(key, r.code), any) * (r.partial ? 0.55 : 1),
           borderColor: p.s1, borderType: r.partial ? ('dashed' as const) : ('solid' as const), borderWidth: r.partial ? 1 : 0 } })),
       };
       const series: unknown[] = [bars];

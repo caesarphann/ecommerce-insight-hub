@@ -199,3 +199,35 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 
 ### #39 Milestone 1 real-data result (2026-12-16)
 - CP rebuilt on real data: 112,279 rows, 98,353 orders, `orders.json` 14.7 MB raw (was 4.90 MB), distance and payment columns spot-checked in the CSV and look right. Kept as is: served compressed (expected 2 to 3 MB). If the dashboard is slow to open, shrink later (volume to litres, distance in 5 km steps, load `cust` only where needed).
+
+## 2026-12-16 PT · Session 17: Milestone 2 of the rebuild (shell, theme, compare)
+
+### #40 Four-tab shell, light default, compare toggle (Milestone 2, under #37)
+- Tab bar is now Executive summary, Analyst Explorer, Finance, Operations. Finance and Operations are shells: tiles, filters and toggles work, charts come in Milestone 6 (a card lists the planned ones). The old Delivery & experience, Order funnel and Products & regions views stay reachable by URL and a footer line so nothing is lost before their replacements (Finance/Operations milestone 6); they leave the footer as each is replaced.
+- Theme: a ☀ / ☾ segmented toggle on every tab, **light by default**. The saved choice wins; the system colour setting is no longer used. Stored locally only (no analytics), under the key `theme-v2` so an older saved "dark" from the previous design does not override the new light default.
+- Compare toggle (MoM, YoY, YTD vs LY, Comparable period) sits left of the filter bar on every tab with tiles (hidden on the funnel view, which has none). It is not a filter: it only changes the change chips, is kept in the URL as `cmp` (omitted for the default MoM) and survives tab switches. Chips show the mode ("↑ 2.1% YoY"); hovering shows the two periods; a note under the tiles names them. Default MoM (the previous behaviour).
+- Definitions (**CP to confirm**): the anchor month is the selected month, else the last full month. MoM = anchor vs the month before. YoY = anchor vs the same month a year earlier. YTD vs LY = January to anchor vs the same months a year earlier. Comparable period = the selected months vs the same number of months right before them (one month selected or none: same as MoM). A period with no orders under the filters shows no chip and the note says so.
+- Code: `src/lib/compare.ts` (pure month maths), `Store.compare`/`setCompare`, `tiles.ts` reads it. Finance tiles: revenue, orders, avg order value, freight share. Operations tiles: late rate, delivery days, review score, lost rate.
+- Verified on a synthetic build only (real `orders.json` is not in this environment): chips, notes, URL state, tab switch, theme and funnel hiding checked in a browser; `npm run verify` passes.
+
+### #41 Order funnel moves into the Operations tab (CP, 2026-12-15)
+- CP likes the existing funnel charts and asked for them in Operations. The funnel, the by-month table and the step-rate trend now render on the Operations tab, under its tiles, with the same behaviour as before (30-day window, click a month, shared cross-filters). Code moved to `src/lib/funnelview.ts`; the separate `/funnel/` view is removed and leaves the footer.
+- Milestone 5 still adds the window toggle (1 to 90 days), month picker and segment filters; where they live is for that session, Operations by default. Milestone 6 adds the other Operations charts around it.
+
+### #42 The compare period also scopes the tiles and charts (CP, 2026-12-15)
+- CP: "I want the comparable periods to also filter the charts below it. Right now it's only modifying the scorecard." The compare mode's **current period** is now an implicit month filter on everything: MoM = the month, YoY = the month, YTD vs LY = January to the month, Comparable period = the months clicked. With nothing clicked, the month is the last full month. Tile values, category, state, seller, funnel and all other charts follow it, and so does the previous-period maths for the chips.
+- Charts that draw one bar per month still draw every month (a one-month trend is useless) and shade the months in scope; the funnel by-month table highlights them. Click bars to pick the month yourself (one month re-anchors the period; two or more months are used as the scope as they are; Comparable period compares them with the same number of months before). The filter bar shows no chip for the implicit period; the note under the tiles names it.
+- **Changes the default view**: on load every tab now shows the last full month, not all months. If CP prefers all months by default, add an "All months" mode (not built).
+- Theme storage key is now `theme-v2` so an old saved "dark" does not override the light default (CP saw dark first on the old key).
+
+### #43 The dataset is pulled with the Kaggle API (CP, 2026-12-15)
+- CP's standing instruction for this and future sessions: the Olist data comes from the Kaggle API (`python -m etl build --kaggle`, token in `KAGGLE_API_TOKEN`, never printed or committed; #17). `--zip` stays as a fallback only. Also in CLAUDE.md and STATE.md because project memory is off.
+- CP reported the Milestone 2 checks passed on real data (shell, theme, compare). CP asked for 4 to 5 alternative layouts and themes to choose from before more styling; shown as a mockup, nothing built yet.
+
+### #44 Visual style: Bento tiles, palette B "Ocean teal" (CP picked, 2026-12-15)
+- CP compared five layouts and six Bento palettes (mockups in the project's design page) and chose **Bento layout, palette B**. Applied as CSS tokens in `src/styles/dashboard.css`, no markup change: rounded cards (20 px), pill tabs (active = dark ink), pill toggles, pastel KPI tiles cycling mint, coral, sand and sky, teal accent for bars and active controls.
+- Light palette: ground `#e4eff1`, ink `#0e2e38`, accent `#0b7285`. A matching dark palette (deep teal ground, `#4cc2d6` accent, tinted dark tiles) sits behind the ☾ toggle. Light stays the default (#40). Green and red chips are kept in both modes (darker green and red in light for contrast on pastel tiles).
+- Not done: a per-tab restyle of charts beyond the colour tokens, accent-filled "Needs attention" panel (belongs to Milestone 3, Executive summary). Other layouts and palettes are not built.
+
+### #45 Dark mode palette: Graphite emerald (CP picked, 2026-12-15; refines #44)
+- Light stays Bento B (Ocean teal). The ☾ toggle now switches to **Graphite emerald**: green-tinted graphite ground `#0e1411`, cards `#18231d`, accent `#34d399`, tinted dark KPI tiles. The funnel's "delivered" colour (`--s3`) is a blue in dark mode so it stays distinct from the emerald accent. Replaces the dark teal built in #44.

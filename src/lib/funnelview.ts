@@ -1,15 +1,15 @@
-// Order funnel (DECISIONS #23, #24, #30, #31): every order is followed for 30 days after purchase. Ordered, Approved,
+// Order funnel view, used by the Operations tab (DECISIONS #23, #24, #30, #31): every order is followed for 30 days after purchase. Ordered, Approved,
 // Shipped, Delivered (= closed won) count only what happened inside the window; lost and still-open orders sit on the side.
-import { int, monthLabel, pct, rate } from '../lib/format';
-import { mount, palette, type EOption } from '../lib/charts';
-import { $, startPage } from '../lib/page';
-import type { Acc } from '../lib/store';
+import { int, monthLabel, pct, rate } from './format';
+import { mount, palette, type EOption } from './charts';
+import { $ } from './page';
+import type { Acc, Store } from './store';
 
 const MIN_W = 18; // narrowest trapezoid edge, % of the funnel width, so small steps stay readable
 const counts = (a: Acc): number[] => [a.wn, a.wap, a.wsh, a.wwon];
 const sum = (xs: number[]): number => xs.reduce((x, y) => x + y, 0);
 
-void startPage(['trend'], (store) => {
+export function funnelView(store: Store): (empty: boolean) => void {
   const meta = store.data.meta;
   const months = meta.months.months;
   const win = meta.funnel?.window_days ?? 30;
@@ -29,9 +29,9 @@ void startPage(['trend'], (store) => {
 
   function drawFunnel(t: Acc): void {
     const c = counts(t);
-    const sel = store.selected('month');
+    const sel = [...store.monthScope()].sort((a, b) => a - b);
     $('fun-title').textContent = sel.length
-      ? `Orders placed in ${sel.map((i) => monthLabel(months[i] ?? '')).join(', ')}, followed for ${win} days`
+      ? `Orders placed in ${sel.length > 3 ? `${monthLabel(months[sel[0] as number] ?? '')} to ${monthLabel(months[sel[sel.length - 1] as number] ?? '')}` : sel.map((i) => monthLabel(months[i] ?? '')).join(', ')}, followed for ${win} days`
       : `All orders in view, followed for ${win} days`;
     const w = c.map((v) => Math.max(MIN_W, (rate(v, t.wn) ?? 0) * 100));
     const lost = sum(t.wlost), open = sum(t.wopen);
@@ -91,7 +91,7 @@ void startPage(['trend'], (store) => {
     };
     const line = (a: Acc, shade: boolean) => `<td class="num">${int(a.wn)}</td>${MEASURES.map((_, mi) => cell(a, mi, shade)).join('')}`;
     const body = newestFirst.map(({ i, a }) =>
-      `<tr data-code="${i}" tabindex="0" class="${store.isSelected('month', i) ? 'on' : ''}"><td>${monthLabel(months[i] ?? '')}${meta.months.partial[i] ? ' <span class="mut">(partial)</span>' : ''}</td>${line(a, true)}</tr>`).join('');
+      `<tr data-code="${i}" tabindex="0" class="${store.inScope('month', i) ? 'on' : ''}"><td>${monthLabel(months[i] ?? '')}${meta.months.partial[i] ? ' <span class="mut">(partial)</span>' : ''}</td>${line(a, true)}</tr>`).join('');
     table.innerHTML = `<thead><tr><th>Month of order</th><th class="num">Orders placed</th>${MEASURES.map((m) => `<th class="num">${m.name}<small>% of ordered · vs average</small></th>`).join('')}</tr></thead>`
       + `<tbody>${body}</tbody><tfoot><tr class="tot"><td>All in view (the average)</td>${line(tot, false)}</tr></tfoot>`;
   }
@@ -101,7 +101,7 @@ void startPage(['trend'], (store) => {
     const bm = store.byValue('month');
     const series = [['Approved', (a: Acc) => rate(a.wap, a.wn), p.s1], ['Shipped', (a: Acc) => rate(a.wsh, a.wn), p.s2],
       ['Delivered', (a: Acc) => rate(a.wwon, a.wn), p.s3]] as const;
-    const sel = new Set(store.selected('month'));
+    const sel = store.monthScope();
     // The y-axis starts at 80% (the rates all sit near the top); it drops to the next 10% only if a month falls below.
     const lowest = Math.min(100, ...months.flatMap((_, i) => { const a = bm.get(i); return a && a.wn > 0 ? series.map(([, f]) => f(a)).filter((v): v is number => v !== null).map((v) => v * 100) : []; }));
     const floor = lowest < 80 ? Math.floor(lowest / 10) * 10 : 80;
@@ -133,4 +133,4 @@ void startPage(['trend'], (store) => {
     drawTable();
     drawTrend();
   };
-});
+}

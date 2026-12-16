@@ -3,6 +3,7 @@ import { DataMissing, loadData } from './data';
 import { Store, type Acc } from './store';
 import { initFilterBar } from './filterbar';
 import { int } from './format';
+import { isCompareMode } from './compare';
 
 export const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
@@ -22,6 +23,9 @@ export async function startPage(chartIds: string[], setup: (store: Store) => (em
   $('app').hidden = false;
   const draw = setup(store);
   const bar = initFilterBar(store);
+  if (!document.getElementById('tiles')) $('compare').hidden = true; // no change chips on this view
+  const cmpBtns = document.querySelectorAll<HTMLButtonElement>('[data-cmp]');
+  cmpBtns.forEach((b) => b.addEventListener('click', () => { if (isCompareMode(b.dataset.cmp ?? null)) store.setCompare(b.dataset.cmp as never); }));
   const meta = store.data.meta;
 
   function render(): void {
@@ -35,6 +39,7 @@ export async function startPage(chartIds: string[], setup: (store: Store) => (em
     }
     draw(empty);
     bar();
+    cmpBtns.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.cmp === store.compare)));
     $('ol-note').hidden = !store.orderLevelFilter();
     $('perf').textContent = `Redraw ${(performance.now() - t0).toFixed(0)} ms · ${int(tot.ord)} orders in view of ${int(meta.orders)}`;
   }

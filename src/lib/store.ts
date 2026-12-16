@@ -1,6 +1,7 @@
 // Cross-filter store: one crossfilter2 instance, one dimension per clickable field, URL state, subscribers.
 import crossfilter from 'crossfilter2';
 import type { Data } from './data';
+import { DEFAULT_COMPARE, isCompareMode, scopeMonths, type CompareMode } from './compare';
 
 export interface Acc {
   rev: number; fr: number; ord: number; dsum: number; dn: number; lsum: number; ln: number;
@@ -57,6 +58,9 @@ export class Store {
   private stShipped = 2;
   private windowDays = 30;
   private dataEnd = 0;
+  /** Compare mode for the change chips (not a filter; kept in the URL as `cmp`). */
+  compare: CompareMode = DEFAULT_COMPARE;
+  private scope = new Set<number>();
   private subs: (() => void)[] = [];
   private all: crossfilter.GroupAll<number, Acc>;
   private groups: Record<DimKey, crossfilter.Group<number, number, Acc>>;
@@ -167,6 +171,9 @@ export class Store {
   }
   selected(k: DimKey): number[] { return [...this.sel[k]].sort((a, b) => a - b); }
   isSelected(k: DimKey, v: number): boolean { return this.sel[k].has(v); }
+  /** Months every chart is scoped to: the clicked months, else the compare mode's current period (#42). */
+  monthScope(): Set<number> { return this.scope; }
+  inScope(k: DimKey, v: number): boolean { return k === 'month' ? this.scope.has(v) : this.sel[k].has(v); }
   hasFilter(k?: DimKey): boolean { return k ? this.sel[k].size > 0 : Object.values(this.sel).some((s) => s.size > 0); }
   /** True while a delivery-time or on-time filter is on: revenue then counts each order's first item only. */
   orderLevelFilter(): boolean { return ORDER_LEVEL.some((k) => this.sel[k].size > 0); }
@@ -182,10 +189,12 @@ export class Store {
   clear(k: DimKey): void { this.sel[k].clear(); this.apply(k); }
   reset(): void { DIM_KEYS.forEach((k) => this.sel[k].clear()); this.refilter(); this.emit(); }
   subscribe(fn: () => void): void { this.subs.push(fn); }
+  setCompare(m: CompareMode): void { this.compare = m; this.refilterOne('month'); this.writeUrl(); this.emit(); }
 
   private apply(k: DimKey): void { this.refilterOne(k); this.writeUrl(); this.emit(); }
   private refilterOne(k: DimKey): void {
-    const s = this.sel[k];
+    if (k === 'month') this.scope = scopeMonths(this, this.compare);
+    const s = k === 'month' ? this.scope : this.sel[k];
     if (s.size === 0) this.dims[k].filterAll();
     else this.dims[k].filterFunction((v) => s.has(v));
   }
@@ -195,6 +204,8 @@ export class Store {
   // ---- URL state: ?month=2017-03,2017-04&cat=health_beauty&state=SP ----
   private readUrl(): void {
     const q = new URLSearchParams(location.search);
+    const cmp = q.get('cmp');
+    if (isCompareMode(cmp)) this.compare = cmp;
     DIM_KEYS.forEach((k) => {
       for (const part of (q.get(URL_KEY[k]) ?? '').split(',')) {
         const v = this.names[k].indexOf(part);
@@ -208,6 +219,7 @@ export class Store {
     DIM_KEYS.forEach((k) => {
       if (this.sel[k].size) q.set(URL_KEY[k], this.selected(k).map((v) => this.names[k][v]).join(','));
     });
+    if (this.compare !== DEFAULT_COMPARE) q.set('cmp', this.compare);
     const s = q.toString();
     return s ? `?${s}` : '';
   }
