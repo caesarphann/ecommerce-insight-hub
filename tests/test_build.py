@@ -12,7 +12,7 @@ from tests.fakedata import make_zip
 @pytest.fixture(scope="module")
 def built(tmp_path_factory):
     z = make_zip(tmp_path_factory.mktemp("raw") / "fake.zip")
-    cfg = config.dataset()
+    cfg = {**config.dataset(), "exclude_months": []}  # raw transform; exclusion has its own test below
     out, lookups = transform(read_zip(z, cfg), cfg)
     return z, cfg, out, lookups
 
@@ -189,3 +189,24 @@ def test_approval_and_ship_days_and_data_end(built):
     delivered = first[first["deliv"].notna()]
     assert (delivered["ship"] <= delivered["deliv"]).all()  # fake data: pick-up before delivery
     assert data_end_day(out) >= int((first["day"] + first["deliv"].fillna(0)).max())
+
+
+def test_excluded_months_are_gone_but_repeat_flag_still_sees_them(built):
+    import pandas as pd
+
+    z = built[0]
+    cfg = config.dataset()
+    assert "2016-09" in cfg["exclude_months"]
+    kept, _ = transform(read_zip(z, cfg), cfg)
+    all_out = built[2]
+    month = (pd.Timestamp(cfg["epoch"]) + pd.to_timedelta(kept["day"], unit="D")).dt.strftime("%Y-%m")
+    assert not month.isin(cfg["exclude_months"]).any()
+    assert len(kept) < len(all_out) and int(kept["first"].sum()) < int(all_out["first"].sum())
+    assert kept["price"].sum() < all_out["price"].sum()
+
+
+def test_bad_exclude_month_fails(monkeypatch):
+    real = config.load_yaml
+    monkeypatch.setattr(config, "load_yaml", lambda p: {**real(p), "exclude_months": ["2016-9"]})
+    with pytest.raises(ValueError, match="exclude_months"):
+        config.dataset()

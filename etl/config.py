@@ -25,6 +25,9 @@ def dataset(name: str = "olist") -> dict[str, Any]:
     for key in ("name", "grain", "publish_dir"):
         if key not in cfg:
             raise ValueError(f"datasets/{name}.yml is missing '{key}'")
+    for m in cfg.get("exclude_months", []):
+        if not (isinstance(m, str) and len(m) == 7 and m[4] == "-" and m[:4].isdigit() and m[5:].isdigit()):
+            raise ValueError(f"datasets/{name}.yml exclude_months must be 'YYYY-MM' strings, got {m!r}")
     return cfg
 
 

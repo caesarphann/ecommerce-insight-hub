@@ -1,5 +1,5 @@
 # STATE.md: session handoff (overwrite at each milestone or handoff)
-**Last updated:** 2026-12-15 PT · **Session 15:** Milestone 5 built, pending CP's local check and merge: Delivery & experience, Order funnel (trapezoid funnel, lost/open on the side, by month), Products & regions, Analyst Explorer (filter panel, measure switch, linked charts), five insight rules. Funnel and Explorer reworked after CP's feedback (#30); funnel is now a 30-day window per order (#31, needs `appr`/`ship`/`data_end` from a rebuild).
+**Last updated:** 2026-12-15 PT · **Session 15:** Milestone 5 built, pending CP's local check and merge: Delivery & experience, Order funnel (trapezoid funnel, lost/open on the side, by month), Products & regions, Analyst Explorer (filter panel, measure switch, linked charts), five insight rules. Funnel and Explorer reworked after CP's feedback (#30); funnel is now a 30-day window per order (#31, needs `appr`/`ship`/`data_end` from a rebuild); Sep to Dec 2016 and Sep 2018 are dropped in the ETL (#32).
 
 ## 1. Current objective
 Milestone 5 in a PR. Next: Milestone 6 (publish: hub card and binding, real thumbnail, README source/licence, `DATA_LICENSE.md`), after CP verifies on real data.
