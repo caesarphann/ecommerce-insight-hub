@@ -24,6 +24,9 @@ import ChartCard from '../components/ChartCard.astro';
         <ChartCard id="trend" title="Share of orders reaching each step, by month" wide hint="Approved, Shipped and Delivered as a share of the orders placed that month. Click a point to filter by month." />
       </section>
       <p class="mut sm">Approved and Shipped use the approval and carrier dates; Delivered, lost and open come from the order status (DECISIONS #24). A delivery after day 30 counts as still open at day 30. Orders placed less than 30 days before the data ends are left out.</p>
+      <section class="grid">
+        <ChartCard id="map" title="Where revenue comes from (by state)" hint="Each tile is a state, placed roughly where it sits on the map. Darker = more revenue. Follows the period set by the compare toggle." />
+      </section>
       <section class="card soon" id="soon">
         <h2>More Operations charts arrive in Milestone 6</h2>
         <p class="mut">The order funnel above is live; its window toggle, month picker and segment filters come in Milestone 5. Still planned (DECISIONS #37):</p>
@@ -40,9 +43,6 @@ import ChartCard from '../components/ChartCard.astro';
           <li>Wait against product weight or size</li>
           <li>Repeat-customer chart</li>
         </ul>
-      </section>
-      <section class="grid">
-        <ChartCard id="map" title="Where revenue comes from (by state)" hint="Each tile is a state, placed roughly where it sits on the map. Darker = more revenue. Follows the period set by the compare toggle." />
       </section>
     </AppFrame>
   </Shell>

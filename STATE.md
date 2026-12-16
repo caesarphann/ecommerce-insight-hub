@@ -8,6 +8,8 @@ Rebuild plan (#37), milestone 3 of 6 built: Executive summary (headline, Needs a
 `src/scripts/summary.ts`, `src/pages/index.astro`, `src/lib/attention.ts` (+ `attention.test.ts`), `config/attention.yml`, `src/lib/store.ts` (payment dimension, `slices`), `src/lib/{data,compare}.ts`, `src/styles/dashboard.css`, `etl/{config,build}.py`, `tests/test_config.py`, `.github/workflows/ci.yml` (`npm test`), `DECISIONS.md` (#46).
 
 ## 3. Active bugs / blockers
+- #49: publish plan approved. Waiting on CP to build and commit the three data files, then the hub card PR.
+- #48: Operations now shows the state map above the Milestone 6 placeholder (PR open). Publish plan awaiting CP's yes (data commit, hub card, README credit).
 - #47: state map moved to Operations; month charts limited to 12 months. on-time vs review chart is now layout A (stacked), CP's pick.
 - CP's new funnel asks (% of prior step; follow-up windows 1, 2, 3, 7, 14, 21, 30 days) go to a separate Funnel thread, not built here.
 - Only tested on synthetic data here: CP should rebuild (`python -m etl build --kaggle`, so `meta.json` gets `attention`) and look at `npm run dev`. Check the cards read sensibly on real months, the tile map, and redraw time.
@@ -20,4 +22,4 @@ Data is pulled with the Kaggle API (`--kaggle`, #43); `--zip` is only a fallback
 
 ## 5. Exact next step
 CP: check the Executive summary on real data and merge the Milestone 3 PR; answer the #46 questions; then start Milestone 4 (Analyst Explorer) in a new thread.
-**Open items (recap every session):** (1) hub card opens dashboard directly (hub repo), (2) real hub thumbnail, (3) README source URL, author, licence (needs CP), (4) decide whether to commit `meta.json` and `insights.json`, (5) optional later: scheduled refresh (out for this repo, #10) or start Project 2.
+**Open items (recap every session):** (1) hub card opens dashboard directly (hub repo), (2) real hub thumbnail, (3) README credit: done 2026-12-16 (Olist, CC BY-NC-SA 4.0, Kaggle URL), (4) decide whether to commit `meta.json` and `insights.json`, (5) optional later: scheduled refresh (out for this repo, #10) or start Project 2.
