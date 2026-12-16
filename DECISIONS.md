@@ -199,3 +199,13 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 
 ### #39 Milestone 1 real-data result (2026-12-16)
 - CP rebuilt on real data: 112,279 rows, 98,353 orders, `orders.json` 14.7 MB raw (was 4.90 MB), distance and payment columns spot-checked in the CSV and look right. Kept as is: served compressed (expected 2 to 3 MB). If the dashboard is slow to open, shrink later (volume to litres, distance in 5 km steps, load `cust` only where needed).
+
+## 2026-12-16 PT · Session 17: Milestone 2 of the rebuild (shell, theme, compare)
+
+### #40 Four-tab shell, light default, compare toggle (Milestone 2, under #37)
+- Tab bar is now Executive summary, Analyst Explorer, Finance, Operations. Finance and Operations are shells: tiles, filters and toggles work, charts come in Milestone 6 (a card lists the planned ones). The old Delivery & experience, Order funnel and Products & regions views stay reachable by URL and a footer line so nothing is lost before their replacements (Funnel milestone 5, Finance/Operations milestone 6); they leave the footer as each is replaced.
+- Theme: a ☀ / ☾ segmented toggle on every tab, **light by default**. The saved choice wins; the system colour setting is no longer used. Stored locally only (no analytics).
+- Compare toggle (MoM, YoY, YTD vs LY, Comparable period) sits left of the filter bar on every tab with tiles (hidden on the funnel view, which has none). It is not a filter: it only changes the change chips, is kept in the URL as `cmp` (omitted for the default MoM) and survives tab switches. Chips show the mode ("↑ 2.1% YoY"); hovering shows the two periods; a note under the tiles names them. Default MoM (the previous behaviour).
+- Definitions (**CP to confirm**): the anchor month is the selected month, else the last full month. MoM = anchor vs the month before. YoY = anchor vs the same month a year earlier. YTD vs LY = January to anchor vs the same months a year earlier. Comparable period = the selected months vs the same number of months right before them (one month selected or none: same as MoM). A period with no orders under the filters shows no chip and the note says so.
+- Code: `src/lib/compare.ts` (pure month maths), `Store.compare`/`setCompare`, `tiles.ts` reads it. Finance tiles: revenue, orders, avg order value, freight share. Operations tiles: late rate, delivery days, review score, lost rate.
+- Verified on a synthetic build only (real `orders.json` is not in this environment): chips, notes, URL state, tab switch, theme and funnel hiding checked in a browser; `npm run verify` passes.

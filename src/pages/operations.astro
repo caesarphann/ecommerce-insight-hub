@@ -1,0 +1,29 @@
+---
+import Base from '../layouts/Base.astro';
+import Shell from '../components/Shell.astro';
+import AppFrame from '../components/AppFrame.astro';
+---
+<Base title="Operations · E-Commerce Insight Hub">
+  <Shell page="operations" title="Operations" lede="Delivery, cancellations and reviews. Compare mode and filters apply to the tiles.">
+    <AppFrame>
+      <section class="card soon" id="soon">
+        <h2>Operations charts arrive in Milestone 6</h2>
+        <p class="mut">The tab, theme toggle, compare toggle, filters and KPI tiles above already work. Planned charts (DECISIONS #37):</p>
+        <ul>
+          <li>Revenue lost to cancelled and late orders, month over month</li>
+          <li>Late-rate trend with a target line (starts at 5%)</li>
+          <li>Delivery days by distance</li>
+          <li>Approval-to-ship distribution</li>
+          <li>Late rate by seller</li>
+          <li>Cancel rate by category</li>
+          <li>Review score by lateness</li>
+          <li>Late rate by weekday</li>
+          <li>Same-state against cross-state delivery</li>
+          <li>Wait against product weight or size</li>
+          <li>Repeat-customer chart</li>
+        </ul>
+      </section>
+    </AppFrame>
+  </Shell>
+</Base>
+<script>import '../scripts/operations';</script>

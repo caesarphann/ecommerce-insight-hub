@@ -1,20 +1,21 @@
 # STATE.md: session handoff (overwrite at each milestone or handoff)
-**Last updated:** 2026-12-16 PT · **Session 16:** Rebuild Milestone 1 (data) built, pending CP's local rebuild and merge. PR 6 (Milestone 5) is merged to main. ETL adds order hour, customer code, per-order payments, product weight and size, seller-to-customer distance and promised delivery days (DECISIONS #38).
+**Last updated:** 2026-12-16 PT · **Session 17:** Rebuild Milestone 2 (shell, theme toggle, compare toggle) built, PR open for CP. Milestone 1 (PR 7) is merged to main.
 
 ## 1. Current objective
-Rebuild plan (#37), milestone 1 of 6: data. Next: milestone 2 (shell, theme toggle, compare toggle), then Executive summary, Analyst Explorer, Funnel, Finance and Operations. One milestone per thread.
+Rebuild plan (#37), milestone 2 of 6 done: four tabs, light-default ☀/☾ toggle on every tab, compare toggle (#40). Next: milestone 3 Executive summary (layout B, map, insights panel), then Analyst Explorer, Funnel, Finance and Operations. One milestone per thread.
 
 ## 2. Recently modified files
-`datasets/olist.yml`, `etl/{build,schema,export}.py`, `tests/{fakedata,test_build}.py`, `DECISIONS.md` (#38), `README.md`.
+`src/lib/compare.ts` (new), `src/lib/{store,tiles,page}.ts`, `src/components/Shell.astro`, `src/layouts/Base.astro`, `src/pages/{finance,operations}.astro` and `src/scripts/{finance,operations}.ts` (new), `src/styles/dashboard.css`, `DECISIONS.md` (#40).
 
 ## 3. Active bugs / blockers
-- Rebuilt by CP on real data: 14.7 MB raw, columns spot-checked OK (#39). Gzipped size not yet reported; shrink later only if the pages feel slow.
-- Late-rate target (5% start; fixed value or 7/30/90-day average) is for Milestone 6, not built.
-- Still open from before: commit `meta.json` and `insights.json`? (`orders.json` stays git-ignored, #14.) Licence unconfirmed. Cloudflare Workers Builds check on main to confirm.
+- Compare definitions in #40 (esp. "Comparable period") need CP's confirmation.
+- Only tested on synthetic data here; CP should look at it on the real data (`npm run dev`).
+- Late-rate target (5% start; fixed or 7/30/90-day average) is for Milestone 6, not built.
+- Still open: commit `meta.json` and `insights.json`? (`orders.json` stays git-ignored, #14.) Licence unconfirmed. Cloudflare Workers Builds check on main to confirm.
 
 ## 4. Temporary constraints
-Nothing touches the live site without CP's approval. Sonnet 5.5 is enough. #36 lifts the id, geolocation and payments limits for this public project; raw files are still never committed. Never print, ask for or commit the Kaggle token. Windows: use `npm.cmd` if PowerShell blocks `npm`.
+Nothing touches the live site without CP's approval. Sonnet 5.5 is enough. #36 lifts the id, geolocation and payments limits for this public project; raw files are still never committed. Never print, ask for or commit the Kaggle token. Windows: use `npm.cmd` if PowerShell blocks `npm`. Earlier views (delivery, funnel, products) stay until replaced.
 
 ## 5. Exact next step
-CP: merge the Milestone 1 PR, then start Milestone 2 in a new thread.
+CP: check the shell on real data and merge the Milestone 2 PR, then start Milestone 3 (Executive summary) in a new thread.
 **Open items (recap every session):** (1) hub card opens dashboard directly (hub repo), (2) real hub thumbnail, (3) README source URL, author, licence (needs CP), (4) decide whether to commit `meta.json` and `insights.json`, (5) optional later: scheduled refresh (out for this repo, #10) or start Project 2.
