@@ -11,17 +11,6 @@ import { attention, attentionCfg, headline, type PairRow, type Snap } from '../l
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** Brazil's states as tiles, placed roughly where they sit on the map: [state, column, row] on a 6-column grid. */
-const MAP: [string, number, number][] = [
-  ['RR', 2, 0], ['AP', 3, 0],
-  ['AM', 1, 1], ['PA', 2, 1], ['MA', 3, 1], ['CE', 4, 1], ['RN', 5, 1],
-  ['AC', 0, 2], ['RO', 1, 2], ['TO', 2, 2], ['PI', 3, 2], ['PE', 4, 2], ['PB', 5, 2],
-  ['MT', 1, 3], ['GO', 2, 3], ['BA', 3, 3], ['AL', 4, 3],
-  ['MS', 1, 4], ['DF', 2, 4], ['MG', 3, 4], ['SE', 4, 4],
-  ['SP', 2, 5], ['RJ', 3, 5], ['ES', 4, 5],
-  ['PR', 2, 6], ['SC', 2, 7], ['RS', 2, 8],
-];
-
 /** Fields of a `store.slices` row for the given months, as an attention.ts Snap. */
 function liteSnap(a: Float64Array | undefined, ms: number[]): Snap {
   const s = (f: number): number => ms.reduce((t, m) => t + (a?.[m * LITE + f] ?? 0), 0);
@@ -31,7 +20,7 @@ function liteSnap(a: Float64Array | undefined, ms: number[]): Snap {
 const accSnap = (a: Acc): Snap => ({ rev: a.rev, ord: a.ord, late: a.ln ? a.lsum / a.ln : null, ln: a.ln, deliv: a.dn ? a.dsum / a.dn : null, review: a.rn ? a.rsum / a.rn : null });
 const pctChange = (cur: number, prev: number): number | null => (prev > 0 ? ((cur - prev) / prev) * 100 : null);
 
-void startPage(['yoy', 'cat', 'map', 'ontime', 'pay', 'sellers'], (store: Store) => {
+void startPage(['yoy', 'cat', 'ontime', 'pay', 'sellers'], (store: Store) => {
   const meta = store.data.meta;
   const months = meta.months.months;
   const partial = meta.months.partial;
@@ -42,6 +31,8 @@ void startPage(['yoy', 'cat', 'map', 'ontime', 'pay', 'sellers'], (store: Store)
   const idxOf = (ym: string): number => months.indexOf(ym);
   const full = (ym: string): boolean => { const i = idxOf(ym); return i >= 0 && partial[i] === false; };
   const winIdx = months.map((_, i) => i).filter((i) => !partial[i]);
+  const last12 = winIdx.slice(-12); // the two month-by-month charts show the latest 12 full months (CP, DECISIONS #47)
+  const short = (i: number): string => { const ym = months[i] ?? ''; return `${MON[Number(ym.slice(5, 7)) - 1] ?? ''} ${ym.slice(2, 4)}`; };
   const hasPay = store.data.cols.pay !== undefined && (meta.lookups.pay?.length ?? 0) > 0;
   const topN = Math.min(10, Math.max(0, meta.lookups.seller.length - 1)); // the last seller entry is "Other sellers"
 
@@ -60,7 +51,7 @@ void startPage(['yoy', 'cat', 'map', 'ontime', 'pay', 'sellers'], (store: Store)
   });
   catChart.on('click', (p) => { const r = catRows[(p as { dataIndex: number }).dataIndex]; if (r) store.toggle('cat', r.code); });
   payChart.on('click', (p) => { const r = payRows[(p as { dataIndex: number }).dataIndex]; if (r) store.toggle('pay', r.code); });
-  ontimeChart.on('click', (p) => { const i = winIdx[(p as { dataIndex: number }).dataIndex]; if (i !== undefined) store.toggle('month', i); });
+  ontimeChart.on('click', (p) => { const i = last12[(p as { dataIndex: number }).dataIndex]; if (i !== undefined) store.toggle('month', i); });
 
   // Notes that replace a chart when its comparison does not exist (YoY needs a complete month a year earlier).
   const note = (id: string): HTMLElement => {
@@ -75,19 +66,6 @@ void startPage(['yoy', 'cat', 'map', 'ontime', 'pay', 'sellers'], (store: Store)
     if (text !== null) { n.textContent = text; chart?.clear(); }
     el.style.visibility = text === null ? 'visible' : 'hidden';
   };
-
-  // Tile map: built once, repainted on every change.
-  const mapEl = $('c-map');
-  mapEl.setAttribute('role', 'group');
-  const stateCodes = meta.lookups.state;
-  const tiles = MAP; // every state is drawn; ones with no orders in the data are greyed out
-  const extra = stateCodes.filter((c) => !MAP.some(([m]) => m === c)); // codes the layout does not know go in a row at the end
-  mapEl.innerHTML = `<div class="tmap">${tiles.map(([c, x, y]) => `<button type="button" data-st="${stateCodes.indexOf(c)}" data-code="${c}" style="grid-column:${x + 1};grid-row:${y + 1}" aria-pressed="false">${c}</button>`).join('')}${
-    extra.map((c, i) => `<button type="button" data-st="${stateCodes.indexOf(c)}" style="grid-column:${(i % 6) + 1};grid-row:${10 + Math.floor(i / 6)}" aria-pressed="false">${esc(c)}</button>`).join('')}</div>`;
-  mapEl.addEventListener('click', (e) => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-st]');
-    if (b && !b.disabled) store.toggle('state', Number(b.dataset.st));
-  });
 
   // Tile shells and definitions.
   const keys = TILES;
@@ -152,7 +130,7 @@ void startPage(['yoy', 'cat', 'map', 'ontime', 'pay', 'sellers'], (store: Store)
     }
 
     // Slices: per category, state, seller and payment type, per month, under all filters except month and their own.
-    const sl = store.slices(hasPay ? ['cat', 'state', 'seller', 'pay'] : ['cat', 'state', 'seller'], winIdx.concat(cur.map(idxOf), prevYms.map(idxOf), yoyYms.map(idxOf)).filter((i, n, a) => i >= 0 && a.indexOf(i) === n));
+    const sl = store.slices(hasPay ? ['cat', 'state', 'seller', 'pay'] : ['cat', 'state', 'seller'], last12.concat(cur.map(idxOf), prevYms.map(idxOf), yoyYms.map(idxOf)).filter((i, n, a) => i >= 0 && a.indexOf(i) === n));
     const ix = (yms: string[]): number[] => yms.map(idxOf).filter((i) => i >= 0);
     const rowsFor = (key: 'cat' | 'state' | 'seller', names: string[], from: string[], label: (n: string) => string, skip?: (code: number) => boolean): (PairRow & { code: number })[] =>
       [...(sl.get(key) ?? [])].filter(([c]) => !skip?.(c)).map(([c, a]) => ({ code: c, label: label(names[c] ?? ''), cur: liteSnap(a, ix(cur)), prev: liteSnap(a, ix(from)) }));
@@ -231,43 +209,28 @@ void startPage(['yoy', 'cat', 'map', 'ontime', 'pay', 'sellers'], (store: Store)
       } as EOption, true);
     }
 
-    // 3. Revenue by state: tile map.
-    const stateSl = sl.get('state') ?? new Map<number, Float64Array>();
-    const revByState = new Map([...stateSl].map(([c, a]) => [c, liteSnap(a, ix(cur)).rev]));
-    const maxRev = Math.max(0, ...revByState.values()), totRev = [...revByState.values()].reduce((a, b) => a + b, 0);
-    mapEl.querySelectorAll<HTMLButtonElement>('button[data-st]').forEach((b) => {
-      const c = Number(b.dataset.st), r = revByState.get(c) ?? 0;
-      if (c < 0) { b.disabled = true; b.style.background = ''; b.title = `${b.dataset.code ?? ''}: no orders in the data`; return; }
-      const t = maxRev > 0 ? Math.sqrt(r / maxRev) : 0;
-      b.style.background = r > 0 ? `color-mix(in srgb, var(--acc) ${Math.round(12 + 78 * t)}%, var(--card))` : '';
-      b.classList.toggle('dark', t > 0.6);
-      b.disabled = r === 0 && !store.isSelected('state', c);
-      b.setAttribute('aria-pressed', String(store.isSelected('state', c)));
-      b.title = `${store.names.state[c] ?? ''}: ${money(r / 100, true)}${totRev > 0 ? ` (${((r / totRev) * 100).toFixed(1)}% of revenue)` : ''}`;
-    });
-
-    // 4. On-time delivery rate and review score by month.
-    const ot = winIdx.map((i) => { const a = monthAcc(i); return a && a.ln ? (1 - a.lsum / a.ln) * 100 : null; });
-    const rv = winIdx.map((i) => { const a = monthAcc(i); return a && a.rn ? a.rsum / a.rn : null; });
+    // 3. On-time delivery rate and review score by month.
+    const ot = last12.map((i) => { const a = monthAcc(i); return a && a.ln ? (1 - a.lsum / a.ln) * 100 : null; });
+    const rv = last12.map((i) => { const a = monthAcc(i); return a && a.rn ? a.rsum / a.rn : null; });
     ontimeChart.setOption({
-      ...sty, grid: { left: 48, right: 44, top: 32, bottom: 52 },
+      ...sty, grid: { left: 48, right: 44, top: 32, bottom: 28 },
       legend: { top: 0, right: 10, textStyle: { color: p.mut }, icon: 'roundRect' },
       tooltip: { trigger: 'axis', ...tip, formatter: (a: unknown) => {
-        const i = (a as { dataIndex: number }[])[0]?.dataIndex ?? 0, m = winIdx[i] ?? 0;
+        const i = (a as { dataIndex: number }[])[0]?.dataIndex ?? 0, m = last12[i] ?? 0;
         return tipHtml(monthLabel(months[m] ?? ''), [`On time ${ot[i] == null ? '–' : `${(ot[i] as number).toFixed(1)}%`}`, `Avg review ${rv[i] == null ? '–' : (rv[i] as number).toFixed(2)}`]);
       } },
-      xAxis: { type: 'category', data: winIdx.map((i) => monthLabel(months[i] ?? '')), ...axis, splitLine: { show: false }, axisLabel: { color: p.mut, rotate: 45, interval: 0 } },
+      xAxis: { type: 'category', data: last12.map(short), ...axis, splitLine: { show: false }, axisLabel: { color: p.mut, interval: 0 } },
       yAxis: [
         { type: 'value', scale: true, ...axis, axisLabel: { color: p.mut, formatter: (v: number) => `${v.toFixed(0)}%` } },
         { type: 'value', scale: true, ...axis, splitLine: { show: false }, axisLabel: { color: p.mut, formatter: (v: number) => v.toFixed(2) } },
       ],
       series: [
-        { type: 'line', name: 'On-time rate', data: ot.map((v, n) => ({ value: v, symbolSize: inScope(winIdx[n] as number) ? 10 : 5 })), symbol: 'circle', lineStyle: { color: p.s1, width: 2.5 }, itemStyle: { color: p.s1 } },
-        { type: 'line', name: 'Avg review (right)', yAxisIndex: 1, data: rv.map((v, n) => ({ value: v, symbolSize: inScope(winIdx[n] as number) ? 10 : 5 })), symbol: 'circle', lineStyle: { color: p.s2, width: 2.5 }, itemStyle: { color: p.s2 } },
+        { type: 'line', name: 'On-time rate', data: ot.map((v, n) => ({ value: v, symbolSize: inScope(last12[n] as number) ? 10 : 5 })), symbol: 'circle', lineStyle: { color: p.s1, width: 2.5 }, itemStyle: { color: p.s1 } },
+        { type: 'line', name: 'Avg review (right)', yAxisIndex: 1, data: rv.map((v, n) => ({ value: v, symbolSize: inScope(last12[n] as number) ? 10 : 5 })), symbol: 'circle', lineStyle: { color: p.s2, width: 2.5 }, itemStyle: { color: p.s2 } },
       ],
     } as EOption, true);
 
-    // 5. Payment mix: share of orders by main payment type, this period vs a year earlier (else vs the prior period).
+    // 4. Payment mix: share of orders by main payment type, this period vs a year earlier (else vs the prior period).
     if (!hasPay) showNote(notePay, payChart, $('c-pay'), 'Payment types are not in this data file. Rebuild it with "python -m etl build --kaggle".');
     else {
       const cmpYms = yoyOk ? yoyYms : prevOk ? prevYms : [], cmpLabel = yoyOk ? yoyLabel : prevLabel;
@@ -300,14 +263,14 @@ void startPage(['yoy', 'cat', 'map', 'ontime', 'pay', 'sellers'], (store: Store)
       } as EOption, true);
     }
 
-    // 6. Share of revenue from the ten biggest sellers, by month.
+    // 5. Share of revenue from the ten biggest sellers, by month.
     const sellerSl = sl.get('seller') ?? new Map<number, Float64Array>();
-    const shareRows = winIdx.map((i): Row => {
+    const shareRows = last12.map((i): Row => {
       let all = 0, top = 0;
       for (const [c, a] of sellerSl) { const r = a[i * LITE + L.rev] ?? 0; all += r; if (c < topN) top += r; }
       const v = all > 0 ? (top / all) * 100 : null;
-      return { code: i, label: monthLabel(months[i] ?? ''), value: v, tip: tipHtml(monthLabel(months[i] ?? ''), [v === null ? 'No orders' : `Top ${topN} sellers ${v.toFixed(1)}% of revenue`]) };
+      return { code: i, label: short(i), value: v, tip: tipHtml(monthLabel(months[i] ?? ''), [v === null ? 'No orders' : `Top ${topN} sellers ${v.toFixed(1)}% of revenue`]) };
     });
-    sellers.draw(shareRows, { fmt: (v) => `${v.toFixed(0)}%`, rotate: 45, bottom: 56 });
+    sellers.draw(shareRows, { fmt: (v) => `${v.toFixed(0)}%` });
   };
 });

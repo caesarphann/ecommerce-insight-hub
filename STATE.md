@@ -8,6 +8,8 @@ Rebuild plan (#37), milestone 3 of 6 built: Executive summary (headline, Needs a
 `src/scripts/summary.ts`, `src/pages/index.astro`, `src/lib/attention.ts` (+ `attention.test.ts`), `config/attention.yml`, `src/lib/store.ts` (payment dimension, `slices`), `src/lib/{data,compare}.ts`, `src/styles/dashboard.css`, `etl/{config,build}.py`, `tests/test_config.py`, `.github/workflows/ci.yml` (`npm test`), `DECISIONS.md` (#46).
 
 ## 3. Active bugs / blockers
+- #47: state map moved to Operations; month charts limited to 12 months. CP to pick layout A, B or C for the on-time vs review chart (mockup/ontime).
+- CP's new funnel asks (% of prior step; follow-up windows 1, 2, 3, 7, 14, 21, 30 days) go to a separate Funnel thread, not built here.
 - Only tested on synthetic data here: CP should rebuild (`python -m etl build --kaggle`, so `meta.json` gets `attention`) and look at `npm run dev`. Check the cards read sensibly on real months, the tile map, and redraw time.
 - Decisions for CP (#46): tile-grid state map vs a true map (needs GeoJSON, new asset), payment mix by orders not revenue, top-10 sellers limited to the 15 named sellers, no carrier-handoff card, compare toggle hidden on this tab.
 - #42 default view (last full month) and #40 compare definitions still need CP's confirmation. Late-rate target is Milestone 6.
