@@ -7,9 +7,6 @@ import ChartCard from '../components/ChartCard.astro';
 <Base title="Operations · E-Commerce Insight Hub">
   <Shell page="operations" title="Operations" lede="Delivery, cancellations and reviews, with the 30-day order funnel. Compare mode applies to the tiles.">
     <AppFrame>
-      <section class="grid">
-        <ChartCard id="map" title="Where revenue comes from (by state)" hint="Each tile is a state, placed roughly where it sits on the map. Darker = more revenue. Follows the period set by the compare toggle." />
-      </section>
       <section class="card" id="funnel-card">
         <h2 id="fun-title">Order funnel</h2>
         <p class="note" id="no-timing" hidden>This data file has no approval or shipping dates yet, so Approved and Shipped count orders that ever reached those steps. Re-run <code>python -m etl build</code> for the exact 30-day view.</p>
@@ -43,6 +40,9 @@ import ChartCard from '../components/ChartCard.astro';
           <li>Wait against product weight or size</li>
           <li>Repeat-customer chart</li>
         </ul>
+      </section>
+      <section class="grid">
+        <ChartCard id="map" title="Where revenue comes from (by state)" hint="Each tile is a state, placed roughly where it sits on the map. Darker = more revenue. Follows the period set by the compare toggle." />
       </section>
     </AppFrame>
   </Shell>
