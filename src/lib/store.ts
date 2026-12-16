@@ -22,10 +22,11 @@ export const zero = (): Acc => ({
   wn: 0, wap: 0, wsh: 0, wwon: 0, wlost: [0, 0, 0], wopen: [0, 0, 0], wlate: 0, young: 0,
 });
 
-export type DimKey = 'month' | 'cat' | 'state' | 'seller' | 'bucket' | 'late' | 'wday';
-export const DIM_KEYS: DimKey[] = ['month', 'cat', 'state', 'seller', 'bucket', 'late', 'wday'];
+export type DimKey = 'month' | 'cat' | 'state' | 'seller' | 'bucket' | 'late' | 'wday' | 'pay';
+export const DIM_KEYS: DimKey[] = ['month', 'cat', 'state', 'seller', 'bucket', 'late', 'wday', 'pay'];
 export const DIM_LABEL: Record<DimKey, string> = {
   month: 'Month', cat: 'Category', state: 'State', seller: 'Seller', bucket: 'Delivery time', late: 'Delivery', wday: 'Weekday',
+  pay: 'Payment type',
 };
 /** Delivery-time buckets in whole days from purchase (upper edges), plus orders with no delivery date. */
 export const BUCKET_EDGES = [7, 14, 21, 28];
@@ -33,15 +34,19 @@ const BUCKET_NAMES = ['0 to 7 days', '8 to 14 days', '15 to 21 days', '22 to 28 
 const LATE_NAMES = ['On time', 'Late', 'No delivery date'];
 const WDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 /** Dimensions that exist only on an order's first item row: other rows drop out while one of them is filtered. */
-export const ORDER_LEVEL: DimKey[] = ['bucket', 'late'];
+export const ORDER_LEVEL: DimKey[] = ['bucket', 'late', 'pay'];
 
 const URL_KEY: Record<DimKey, string> = {
-  month: 'month', cat: 'cat', state: 'state', seller: 'seller', bucket: 'time', late: 'late', wday: 'day',
+  month: 'month', cat: 'cat', state: 'state', seller: 'seller', bucket: 'time', late: 'late', wday: 'day', pay: 'pay',
 };
 /** Used only when an older meta.json has no `funnel` block (same names as config/funnel.yml). */
 const DEFAULT_FUNNEL = {
   won: ['delivered'], lost: ['canceled', 'unavailable'], open: ['shipped', 'invoiced', 'processing', 'approved', 'created'],
 };
+
+/** Fields of one month in a `slices` table. */
+export const LITE = 8;
+export const L = { rev: 0, ord: 1, dsum: 2, dn: 3, lsum: 4, ln: 5, rsum: 6, rn: 7 } as const;
 
 export class Store {
   readonly data: Data;
@@ -50,6 +55,7 @@ export class Store {
   readonly names: Record<DimKey, string[]>;
   private cf: crossfilter.Crossfilter<number>;
   private dims: Record<DimKey, crossfilter.Dimension<number, number>>;
+  private val: Record<DimKey, (i: number) => number>;
   private sel = Object.fromEntries(DIM_KEYS.map((k) => [k, new Set<number>()])) as Record<DimKey, Set<number>>;
   private wonCode: boolean[] = [];
   private lostCode: boolean[] = [];
@@ -85,7 +91,7 @@ export class Store {
       this.monthIdx[i] = m;
     }
     const lk = data.meta.lookups;
-    this.names = { month: months, cat: lk.cat, state: lk.state, seller: lk.seller, bucket: BUCKET_NAMES, late: LATE_NAMES, wday: WDAY_NAMES };
+    this.names = { month: months, cat: lk.cat, state: lk.state, seller: lk.seller, bucket: BUCKET_NAMES, late: LATE_NAMES, wday: WDAY_NAMES, pay: lk.pay ?? [] };
     // Funnel outcome per status code (names come from config/funnel.yml via meta.json).
     const f = data.meta.funnel ?? DEFAULT_FUNNEL;
     this.wonCode = lk.status.map((n) => f.won.includes(n));
@@ -97,21 +103,24 @@ export class Store {
     this.dataEnd = data.meta.data_end ?? Math.max(...(c.day as number[]));
     const epochDow = (new Date(`${data.meta.epoch}T00:00:00Z`).getUTCDay() + 6) % 7; // Monday = 0
     this.cf = crossfilter(Array.from({ length: data.n }, (_, i) => i));
-    this.dims = {
-      month: this.cf.dimension((i) => this.monthIdx[i] as number),
-      cat: this.cf.dimension((i) => c.cat[i] as number),
-      state: this.cf.dimension((i) => c.state[i] as number),
-      seller: this.cf.dimension((i) => c.seller[i] as number),
-      wday: this.cf.dimension((i) => ((c.day[i] as number) + epochDow) % 7),
-      bucket: this.cf.dimension((i) => {
+    // Value of every dimension for a row. Order-level dimensions are -1 on rows that are not an order's first item.
+    this.val = {
+      month: (i) => this.monthIdx[i] as number,
+      cat: (i) => c.cat[i] as number,
+      state: (i) => c.state[i] as number,
+      seller: (i) => c.seller[i] as number,
+      wday: (i) => ((c.day[i] as number) + epochDow) % 7,
+      bucket: (i) => {
         if (c.first[i] !== 1) return -1;
         const d = c.deliv[i];
         if (d == null) return BUCKET_NAMES.length - 1;
         const b = BUCKET_EDGES.findIndex((e) => d <= e);
         return b < 0 ? BUCKET_EDGES.length : b;
-      }),
-      late: this.cf.dimension((i) => (c.first[i] !== 1 ? -1 : c.late[i] == null ? 2 : (c.late[i] as number))),
+      },
+      late: (i) => (c.first[i] !== 1 ? -1 : c.late[i] == null ? 2 : (c.late[i] as number)),
+      pay: (i) => (c.first[i] !== 1 || c.pay?.[i] == null ? -1 : (c.pay[i] as number)),
     };
+    this.dims = Object.fromEntries(DIM_KEYS.map((k) => [k, this.cf.dimension(this.val[k])])) as Record<DimKey, crossfilter.Dimension<number, number>>;
     const add = (a: Acc, i: number): Acc => this.step(a, i, 1);
     const rem = (a: Acc, i: number): Acc => this.step(a, i, -1);
     this.all = this.cf.groupAll<Acc>().reduce(add, rem, zero);
@@ -168,6 +177,45 @@ export class Store {
   /** Per-value accumulators for one dimension, ignoring that dimension's own filter (crossfilter semantics). */
   byValue(k: DimKey): Map<number, Acc> {
     return new Map(this.groups[k].all().map((e) => [e.key, e.value]));
+  }
+  /**
+   * Light per-value, per-month totals for the Executive summary: for each dimension in `bys`, a table value -> Float64Array with
+   * LITE fields per month index. Every filter applies except the month filter (the caller names the months) and the
+   * dimension's own filter, as in crossfilter groups. One pass over the rows of the named months.
+   */
+  slices(bys: DimKey[], months: number[]): Map<DimKey, Map<number, Float64Array>> {
+    const want = new Set(months);
+    const nm = this.names.month.length;
+    const c = this.data.cols;
+    const active = DIM_KEYS.filter((k) => k !== 'month' && this.sel[k].size > 0);
+    const out = new Map<DimKey, Map<number, Float64Array>>(bys.map((b) => [b, new Map()]));
+    for (let i = 0; i < this.data.n; i++) {
+      const m = this.monthIdx[i] as number;
+      if (!want.has(m)) continue;
+      // Which active filters does this row fail? Two or more: it counts nowhere; one: only in that dimension's own table.
+      let failed: DimKey | null = null, fails = 0;
+      for (const k of active) if (!this.sel[k].has(this.val[k](i))) { fails++; failed = k; if (fails > 1) break; }
+      if (fails > 1) continue;
+      const first = c.first[i] === 1;
+      for (const b of bys) {
+        if (fails === 1 && failed !== b) continue;
+        const v = this.val[b](i);
+        if (v < 0) continue;
+        const t = out.get(b) as Map<number, Float64Array>;
+        let a = t.get(v);
+        if (!a) { a = new Float64Array(nm * LITE); t.set(v, a); }
+        const o = m * LITE;
+        (a[o + L.rev] as number) += c.price[i] as number;
+        if (first) {
+          (a[o + L.ord] as number) += 1;
+          const d = c.deliv[i], l = c.late[i], r = c.review[i];
+          if (d != null) { (a[o + L.dsum] as number) += d; (a[o + L.dn] as number) += 1; }
+          if (l != null) { (a[o + L.lsum] as number) += l; (a[o + L.ln] as number) += 1; }
+          if (r != null) { (a[o + L.rsum] as number) += r; (a[o + L.rn] as number) += 1; }
+        }
+      }
+    }
+    return out;
   }
   selected(k: DimKey): number[] { return [...this.sel[k]].sort((a, b) => a - b); }
   isSelected(k: DimKey, v: number): boolean { return this.sel[k].has(v); }

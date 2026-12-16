@@ -31,7 +31,7 @@ export function shiftMonth(ym: string, n: number): string {
   return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`;
 }
 
-const span = (yms: string[]): string => {
+export const span = (yms: string[]): string => {
   const s = [...yms].sort();
   const a = s[0], b = s[s.length - 1];
   if (a === undefined || b === undefined) return '';
