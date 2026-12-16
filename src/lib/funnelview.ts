@@ -1,15 +1,15 @@
-// Order funnel (DECISIONS #23, #24, #30, #31): every order is followed for 30 days after purchase. Ordered, Approved,
+// Order funnel view, used by the Operations tab (DECISIONS #23, #24, #30, #31): every order is followed for 30 days after purchase. Ordered, Approved,
 // Shipped, Delivered (= closed won) count only what happened inside the window; lost and still-open orders sit on the side.
-import { int, monthLabel, pct, rate } from '../lib/format';
-import { mount, palette, type EOption } from '../lib/charts';
-import { $, startPage } from '../lib/page';
-import type { Acc } from '../lib/store';
+import { int, monthLabel, pct, rate } from './format';
+import { mount, palette, type EOption } from './charts';
+import { $ } from './page';
+import type { Acc, Store } from './store';
 
 const MIN_W = 18; // narrowest trapezoid edge, % of the funnel width, so small steps stay readable
 const counts = (a: Acc): number[] => [a.wn, a.wap, a.wsh, a.wwon];
 const sum = (xs: number[]): number => xs.reduce((x, y) => x + y, 0);
 
-void startPage(['trend'], (store) => {
+export function funnelView(store: Store): (empty: boolean) => void {
   const meta = store.data.meta;
   const months = meta.months.months;
   const win = meta.funnel?.window_days ?? 30;
@@ -133,4 +133,4 @@ void startPage(['trend'], (store) => {
     drawTable();
     drawTrend();
   };
-});
+}

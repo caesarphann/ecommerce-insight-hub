@@ -1,7 +1,7 @@
 ---
 // Page frame (Milestone 2, DECISIONS #40): four tabs, sun/moon theme toggle, compare toggle, filter bar, footer credit.
 import { COMPARE_MODES } from '../lib/compare';
-type PageId = 'summary' | 'explorer' | 'finance' | 'operations' | 'delivery' | 'funnel' | 'products';
+type PageId = 'summary' | 'explorer' | 'finance' | 'operations' | 'delivery' | 'products';
 interface Props { page: PageId; title: string; lede: string }
 const { page, title, lede } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -13,10 +13,9 @@ const tabs: { id: PageId; label: string; href: string }[] = [
   { id: 'finance', label: 'Finance', href: `${base}finance/` },
   { id: 'operations', label: 'Operations', href: `${base}operations/` },
 ];
-// Views from before the rebuild: still reachable, not in the tab bar; each is replaced by a later milestone (#37).
+// Views from before the rebuild: still reachable, not in the tab bar; each is replaced by a later milestone (#37). The funnel now lives in Operations (#41).
 const earlier: { id: PageId; label: string; href: string }[] = [
   { id: 'delivery', label: 'Delivery & experience', href: `${base}delivery/` },
-  { id: 'funnel', label: 'Order funnel', href: `${base}funnel/` },
   { id: 'products', label: 'Products & regions', href: `${base}products/` },
 ];
 ---

@@ -1,11 +1,11 @@
 # STATE.md: session handoff (overwrite at each milestone or handoff)
-**Last updated:** 2026-12-16 PT · **Session 17:** Rebuild Milestone 2 (shell, theme toggle, compare toggle) built, PR open for CP. Milestone 1 (PR 7) is merged to main.
+**Last updated:** 2026-12-16 PT · **Session 17:** Rebuild Milestone 2 (shell, theme toggle, compare toggle) built, PR open for CP. The order funnel now lives in the Operations tab (#41). Milestone 1 (PR 7) is merged.
 
 ## 1. Current objective
 Rebuild plan (#37), milestone 2 of 6 done: four tabs, light-default ☀/☾ toggle on every tab, compare toggle (#40). Next: milestone 3 Executive summary (layout B, map, insights panel), then Analyst Explorer, Funnel, Finance and Operations. One milestone per thread.
 
 ## 2. Recently modified files
-`src/lib/compare.ts` (new), `src/lib/{store,tiles,page}.ts`, `src/components/Shell.astro`, `src/layouts/Base.astro`, `src/pages/{finance,operations}.astro` and `src/scripts/{finance,operations}.ts` (new), `src/styles/dashboard.css`, `DECISIONS.md` (#40).
+`src/lib/compare.ts` (new), `src/lib/{store,tiles,page}.ts`, `src/components/Shell.astro`, `src/layouts/Base.astro`, `src/pages/{finance,operations}.astro`, `src/scripts/{finance,operations}.ts`, `src/lib/funnelview.ts` (funnel moved from `src/scripts/funnel.ts`; `/funnel/` removed), `src/styles/dashboard.css`, `DECISIONS.md` (#40).
 
 ## 3. Active bugs / blockers
 - Compare definitions in #40 (esp. "Comparable period") need CP's confirmation.
@@ -14,7 +14,7 @@ Rebuild plan (#37), milestone 2 of 6 done: four tabs, light-default ☀/☾ togg
 - Still open: commit `meta.json` and `insights.json`? (`orders.json` stays git-ignored, #14.) Licence unconfirmed. Cloudflare Workers Builds check on main to confirm.
 
 ## 4. Temporary constraints
-Nothing touches the live site without CP's approval. Sonnet 5.5 is enough. #36 lifts the id, geolocation and payments limits for this public project; raw files are still never committed. Never print, ask for or commit the Kaggle token. Windows: use `npm.cmd` if PowerShell blocks `npm`. Earlier views (delivery, funnel, products) stay until replaced.
+Nothing touches the live site without CP's approval. Sonnet 5.5 is enough. #36 lifts the id, geolocation and payments limits for this public project; raw files are still never committed. Never print, ask for or commit the Kaggle token. Windows: use `npm.cmd` if PowerShell blocks `npm`. Earlier views (delivery, products) stay until replaced.
 
 ## 5. Exact next step
 CP: check the shell on real data and merge the Milestone 2 PR, then start Milestone 3 (Executive summary) in a new thread.
