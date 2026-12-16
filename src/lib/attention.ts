@@ -1,4 +1,4 @@
-// Executive summary text: the headline sentence and the "Needs attention" cards (DECISIONS #46).
+// Executive summary text: the headline sentence and the "Needs attention" cards (DECISIONS #51).
 // Pure functions: numbers in, text out, no DOM and no store, so they can be tested on their own (attention.test.ts).
 // Thresholds come from config/attention.yml via meta.json; DEFAULT_ATTENTION is only for builds made before that file existed.
 

@@ -1,4 +1,4 @@
-// Operations tab: KPI tiles and the 30-day order funnel (CP asked for the funnel here, DECISIONS #41). More charts: Milestone 6.
+// Operations tab: KPI tiles and the order funnel with its window toggle (CP asked for the funnel here, DECISIONS #41). More charts: Milestone 6.
 import { $, startPage } from '../lib/page';
 import { makeTiles } from '../lib/tiles';
 import { funnelView } from '../lib/funnelview';

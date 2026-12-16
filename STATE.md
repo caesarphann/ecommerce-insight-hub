@@ -8,6 +8,7 @@ Rebuild plan (#37), milestone 3 of 6 built: Executive summary (headline, Needs a
 `src/scripts/summary.ts`, `src/pages/index.astro`, `src/lib/attention.ts` (+ `attention.test.ts`), `config/attention.yml`, `src/lib/store.ts` (payment dimension, `slices`), `src/lib/{data,compare}.ts`, `src/styles/dashboard.css`, `etl/{config,build}.py`, `tests/test_config.py`, `.github/workflows/ci.yml` (`npm test`), `DECISIONS.md` (#46).
 
 ## 3. Active bugs / blockers
+- #51 (Session 19, funnel rework PR 10): funnel steps as % of the prior step, window toggle 1 to 30 days, month picker, segment filters. CP to check on real data and confirm product-size edges (3,000 / 12,000 cm³, my assumption) and instalment buckets. Files: `src/lib/{store,funnelview}.ts`, `src/pages/operations.astro`.
 - #49: data committed to main by CP 2026-12-16 (orders.json 9.22 MB, 98,353 orders; full months 2017-02 to 2018-08). Remaining: check the live site fills in, then the hub card PR (hub repo not connected here).
 - #48: Operations now shows the state map above the Milestone 6 placeholder (PR open). Publish plan awaiting CP's yes (data commit, hub card, README credit).
 - #47: state map moved to Operations; month charts limited to 12 months. on-time vs review chart is now layout A (stacked), CP's pick.

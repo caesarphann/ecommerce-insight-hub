@@ -1,4 +1,4 @@
-// Executive summary tab (Milestone 3, DECISIONS #46): auto-written headline, Needs attention cards, six KPI tiles with MoM and
+// Executive summary tab (Milestone 3, DECISIONS #51): auto-written headline, Needs attention cards, six KPI tiles with MoM and
 // YoY chips and sparklines, and five linked charts. Everything is read from the cross-filter store, so every click filters all of it.
 import { TILES, change, show, value, type Change } from '../lib/metrics';
 import { catLabel, money, monthLabel, tipHtml } from '../lib/format';
