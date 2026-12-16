@@ -15,6 +15,7 @@ Rebuild plan (#37), milestone 2 of 6 done: four tabs, light-default ☀/☾ togg
 - Still open: commit `meta.json` and `insights.json`? (`orders.json` stays git-ignored, #14.) Licence unconfirmed. Cloudflare Workers Builds check on main to confirm.
 
 ## 4. Temporary constraints
+Data is pulled with the Kaggle API (`--kaggle`, #43); `--zip` is only a fallback. CP is choosing a new layout and theme (5 options mocked up): apply the choice before Milestone 3 styling.
 Nothing touches the live site without CP's approval. Sonnet 5.5 is enough. #36 lifts the id, geolocation and payments limits for this public project; raw files are still never committed. Never print, ask for or commit the Kaggle token. Windows: use `npm.cmd` if PowerShell blocks `npm`. Earlier views (delivery, products) stay until replaced.
 
 ## 5. Exact next step

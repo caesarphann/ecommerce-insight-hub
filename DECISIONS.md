@@ -219,3 +219,7 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 - Charts that draw one bar per month still draw every month (a one-month trend is useless) and shade the months in scope; the funnel by-month table highlights them. Click bars to pick the month yourself (one month re-anchors the period; two or more months are used as the scope as they are; Comparable period compares them with the same number of months before). The filter bar shows no chip for the implicit period; the note under the tiles names it.
 - **Changes the default view**: on load every tab now shows the last full month, not all months. If CP prefers all months by default, add an "All months" mode (not built).
 - Theme storage key is now `theme-v2` so an old saved "dark" does not override the light default (CP saw dark first on the old key).
+
+### #43 The dataset is pulled with the Kaggle API (CP, 2026-12-15)
+- CP's standing instruction for this and future sessions: the Olist data comes from the Kaggle API (`python -m etl build --kaggle`, token in `KAGGLE_API_TOKEN`, never printed or committed; #17). `--zip` stays as a fallback only. Also in CLAUDE.md and STATE.md because project memory is off.
+- CP reported the Milestone 2 checks passed on real data (shell, theme, compare). CP asked for 4 to 5 alternative layouts and themes to choose from before more styling; shown as a mockup, nothing built yet.
