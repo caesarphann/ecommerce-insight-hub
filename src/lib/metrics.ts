@@ -2,7 +2,8 @@
 import type { Acc } from './store';
 import { int, money, pct } from './format';
 
-export type MetricKey = 'revenue' | 'orders' | 'aov' | 'late_rate' | 'deliv_days' | 'review_score' | 'freight_share' | 'repeat_share';
+export type MetricKey = 'revenue' | 'orders' | 'aov' | 'late_rate' | 'deliv_days' | 'review_score' | 'freight_share' | 'repeat_share'
+  | 'won_rate' | 'lost_rate' | 'open_rate' | 'ontime_rate' | 'rated45_rate';
 export const TILES: MetricKey[] = ['revenue', 'orders', 'aov', 'late_rate', 'deliv_days', 'review_score'];
 
 /** Raw value in display units (dollars, share 0..1, days, stars); null when there is nothing to average. */
@@ -16,6 +17,11 @@ export function value(k: MetricKey, a: Acc): number | null {
     case 'review_score': return a.rn ? a.rsum / a.rn : null;
     case 'freight_share': return a.rev ? a.fr / a.rev : null;
     case 'repeat_share': return a.ord ? a.rep / a.ord : null;
+    case 'won_rate': return a.ord ? a.won / a.ord : null;
+    case 'lost_rate': return a.ord ? a.lost / a.ord : null;
+    case 'open_rate': return a.ord ? a.open / a.ord : null;
+    case 'ontime_rate': return a.ln ? (a.ln - a.lsum) / a.ln : null;
+    case 'rated45_rate': return a.hn ? a.hp / a.hn : null;
   }
 }
 
@@ -38,7 +44,7 @@ export interface Change { text: string; tone: 'good' | 'bad' | 'flat' }
 /** Change vs the previous month. Rates: percentage points; others: relative %. Green = improved, red = declined. */
 export function change(k: MetricKey, cur: number | null, prev: number | null, better: 'higher' | 'lower'): Change | null {
   if (cur === null || prev === null) return null;
-  const isRate = k === 'late_rate' || k === 'freight_share' || k === 'repeat_share';
+  const isRate = k.endsWith('_rate') || k.endsWith('_share');
   const delta = isRate ? (cur - prev) * 100 : prev === 0 ? NaN : ((cur - prev) / prev) * 100;
   if (Number.isNaN(delta)) return null;
   const unit = isRate ? ' pp' : '%';

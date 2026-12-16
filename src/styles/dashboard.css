@@ -33,7 +33,7 @@ footer{margin-top:40px;font-size:13px;color:var(--mut);border-top:1px solid var(
 .chip,.reset{font:inherit;font-size:13px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:4px 12px;cursor:pointer}
 .chip:hover,.reset:hover{border-color:var(--acc)}
 .reset{background:transparent;color:var(--acc)}
-.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin:18px 0 6px}
+.tiles{display:grid;grid-template-columns:repeat(var(--n,6),1fr);gap:12px;margin:18px 0 6px}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .tl{font-size:13px;color:var(--mut)}.tv{font-size:26px;font-weight:650;line-height:1.2;margin:2px 0}
 .tc{font-size:13px;font-weight:600;min-height:20px;color:var(--mut)}.tc.good{color:var(--good)}.tc.bad{color:var(--crit)}
@@ -45,3 +45,57 @@ footer{margin-top:40px;font-size:13px;color:var(--mut);border-top:1px solid var(
 .defs{margin-top:20px}.defs dt{font-weight:600;margin-top:8px}.defs dd{margin:0;color:var(--mut)}
 @media(max-width:1000px){.tiles{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:1fr}}
 [hidden]{display:none!important}
+/* Milestone 5: pages, insights, funnel, table */
+.card.tall .chart{height:640px}.chart.short{height:240px}.hint{margin:0 0 4px}
+.insights{margin-top:12px}.insights h2{margin-top:8px}
+.insights ul{margin:6px 0;padding-left:20px}.ins{margin:4px 0}.ins.good{color:var(--good)}.ins.bad{color:var(--crit)}
+.conv{list-style:none;margin:6px 0;padding:0}.conv li{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0}
+.xbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px}
+.xbar select{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.tablewrap{overflow-x:auto;position:relative}
+.xtbl{width:100%;border-collapse:collapse;font-size:14px;background:var(--card)}
+.xtbl th,.xtbl td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+.xtbl th{position:sticky;top:0;background:var(--soft);cursor:pointer;user-select:none}
+.xtbl .num{text-align:right;font-variant-numeric:tabular-nums}
+.xtbl tbody tr{cursor:pointer}.xtbl tbody tr:hover{background:var(--soft)}
+.xtbl tr.on{background:var(--soft);box-shadow:inset 3px 0 0 var(--acc);font-weight:600}
+.xtbl tfoot td{font-weight:650;background:var(--soft)}
+.switch{flex-wrap:nowrap}
+
+/* Funnel (Milestone 5 rework, #30) */
+.fun{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.frow{display:grid;grid-template-columns:110px minmax(0,1fr) 250px;gap:12px;align-items:center}
+.fhead{font-size:13px;color:var(--mut)}.fhead small,.fname small{display:block;font-size:12px;font-weight:400}
+.fname{font-weight:650}.fname small{color:var(--mut)}
+.ftrap{position:relative;height:74px}.shape{position:absolute;inset:0}
+.ftxt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:15px;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.ftxt b{font-size:20px}.ftxt small{font-size:11px;opacity:.9}
+.fside{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fhead .fside div{text-align:left}
+.drop{border-left:3px solid var(--crit);padding-left:8px;line-height:1.25}.drop.open{border-left-color:var(--warn)}
+.drop b{display:block;font-size:17px}.drop span{font-size:12px;color:var(--mut)}.drop.tot b{font-size:19px}
+.fnote{margin:8px 0 0}.empty-inline{margin:10px 0}
+@media(max-width:1000px){.frow{grid-template-columns:80px minmax(0,1fr) 170px}}
+
+/* Explorer filter panel */
+.fpanel{margin-top:14px;padding:10px 14px}.fpanel h2{margin:0;font-size:15px;min-width:80px}
+.frow2{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:6px 0}
+.frow2+.frow2{border-top:1px solid var(--line)}
+.dds{display:flex;flex-wrap:wrap;gap:8px}
+.dd{position:relative}.dd summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:14px;background:var(--soft);user-select:none}
+.dd summary::-webkit-details-marker{display:none}.dd summary::after{content:' ▾';color:var(--mut)}
+.dd.on summary{border-color:var(--acc);font-weight:600}
+.ddl{position:absolute;z-index:20;top:calc(100% + 4px);left:0;min-width:200px;max-height:300px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.ddl label{display:flex;gap:8px;align-items:center;padding:4px 8px;font-size:14px;white-space:nowrap;cursor:pointer;border-radius:6px}.ddl label:hover{background:var(--soft)}
+.measure{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.mbtn{font:inherit;font-size:14px;padding:6px 12px;background:var(--card);color:var(--ink);border:0;cursor:pointer}
+.mbtn+.mbtn{border-left:1px solid var(--line)}.mbtn.on{background:var(--acc);color:var(--bg);font-weight:600}
+
+.xtbl th small{display:block;font-weight:400;font-size:11px;color:var(--mut)}
+
+.xtbl td small{display:block;font-size:11px;color:var(--mut)}.xtbl td .gap{display:inline;font-size:11px}.xtbl td b{font-weight:650}
+
+/* by-month table: about 12 months visible, newest first, header and average row stay in view */
+.scroll12{max-height:calc(var(--row,57px) * 12 + 70px);overflow-y:auto}
+.scroll12 .xtbl thead th{position:sticky;top:0;z-index:2}
+.scroll12 .xtbl tfoot td{position:sticky;bottom:0;z-index:2}

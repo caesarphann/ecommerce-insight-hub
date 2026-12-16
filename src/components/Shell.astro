@@ -1,10 +1,17 @@
 ---
 // Page frame: header with theme pill, page switch and footer credit. Includes the filter bar.
-interface Props { page: 'summary' | 'explorer'; title: string; lede: string }
+interface Props { page: 'summary' | 'delivery' | 'funnel' | 'products' | 'explorer'; title: string; lede: string }
 const { page, title, lede } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 // Under the hub (base ends in /live/), link back to the project's page on the portfolio site.
 const hubPage = base.endsWith('/live/') ? base.slice(0, -'live/'.length) : null;
+const pages = [
+  { id: 'summary', label: 'Executive summary', href: base },
+  { id: 'delivery', label: 'Delivery & experience', href: `${base}delivery/` },
+  { id: 'funnel', label: 'Order funnel', href: `${base}funnel/` },
+  { id: 'products', label: 'Products & regions', href: `${base}products/` },
+  { id: 'explorer', label: 'Analyst Explorer', href: `${base}explorer/` },
+];
 ---
 <main>
   <div class="top">
@@ -20,8 +27,7 @@ const hubPage = base.endsWith('/live/') ? base.slice(0, -'live/'.length) : null;
   <div class="ctl">
     <div class="nav2">
       <nav class="switch" aria-label="Page">
-        <a href={base} aria-current={page === 'summary' ? 'page' : undefined}>Executive summary</a>
-        <a href={`${base}explorer/`} aria-current={page === 'explorer' ? 'page' : undefined}>Analyst Explorer</a>
+        {pages.map((p) => <a href={p.href} aria-current={page === p.id ? 'page' : undefined}>{p.label}</a>)}
       </nav>
     </div>
     <div id="filterbar" class="bar fbar" role="region" aria-label="Active filters"></div>

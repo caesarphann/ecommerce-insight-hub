@@ -13,6 +13,7 @@ from typing import Any
 import pandas as pd
 
 from . import config
+from .insights import build_insights
 from .schema import ORDER_COLS, schema
 
 TS_COLS = [
@@ -69,6 +70,9 @@ def transform(frames: dict[str, pd.DataFrame], cfg: dict[str, Any]) -> tuple[pd.
     o["day"] = (purchase.dt.normalize() - epoch).dt.days
     delivered = o["order_delivered_customer_date"]
     o["deliv"] = (delivered - purchase).dt.days.astype("Int64")
+    # Whole days from purchase to approval and to the carrier pick-up (the 30-day funnel, DECISIONS #31).
+    o["appr"] = (o["order_approved_at"] - purchase).dt.days.astype("Int64")
+    o["ship"] = (o["order_delivered_carrier_date"] - purchase).dt.days.astype("Int64")
     est = o["order_estimated_delivery_date"].dt.normalize()
     o["late"] = pd.Series(pd.NA, index=o.index, dtype="Int64")
     has = delivered.notna() & est.notna()
@@ -100,8 +104,12 @@ def transform(frames: dict[str, pd.DataFrame], cfg: dict[str, Any]) -> tuple[pd.
     df["first"] = (df["order_item_id"] == df.groupby("order_id")["order_item_id"].transform("min")).astype(
         "int64"
     )
-    for c in ("deliv", "late", "review", "stage", "repeat"):
+    for c in ("deliv", "late", "review", "stage", "repeat", "appr", "ship"):
         df[c] = df[c].where(df["first"] == 1, pd.NA).astype("Int64")
+
+    # Drop the excluded months (DECISIONS #32); later steps (lookups, seller ranks, totals) see the rest.
+    month = (pd.Timestamp(cfg["epoch"]) + pd.to_timedelta(df["day"], unit="D")).dt.strftime("%Y-%m")
+    df = df[~month.isin(cfg.get("exclude_months", []))].reset_index(drop=True)
 
     # Lookups. Seller ids become rank codes by revenue; the id itself is never written.
     cats = df["cat_name"].value_counts().index.tolist()
@@ -132,6 +140,8 @@ def transform(frames: dict[str, pd.DataFrame], cfg: dict[str, Any]) -> tuple[pd.
             "review": df["review"],
             "stage": df["stage"],
             "repeat": df["repeat"],
+            "appr": df["appr"],
+            "ship": df["ship"],
         }
     )
     out = out.sort_values(["day", "first"], ascending=[True, False], kind="stable").reset_index(drop=True)[
@@ -170,6 +180,38 @@ def month_window(out: pd.DataFrame, cfg: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def funnel_config() -> dict[str, Any]:
+    """Step names and outcome lists from config/funnel.yml, copied into meta.json for the page."""
+    f = config.load_yaml("config/funnel.yml")
+    return {k: f[k] for k in ("steps", "won", "lost", "open", "quality", "window_days")}
+
+
+def funnel_totals(out: pd.DataFrame, lookups: dict[str, list[str]]) -> dict[str, int]:
+    """Order counts per funnel step and outcome (DECISIONS #23, #24), used to reconcile the page."""
+    f = config.load_yaml("config/funnel.yml")
+    first = out[out["first"] == 1]
+    status = first["status"].map(lambda i: lookups["status"][int(i)])
+    stage = first["stage"].astype(int)
+    won = status.isin(f["won"])
+    names = lookups["stage"]
+    return {
+        "ordered": len(first),
+        "approved": int((stage >= names.index("approved")).sum()),
+        "shipped": int(((stage >= names.index("shipped")) | won).sum()),
+        "delivered": int(won.sum()),
+        "lost": int(status.isin(f["lost"]).sum()),
+        "open": int(status.isin(f["open"]).sum()),
+    }
+
+
+def data_end_day(out: pd.DataFrame) -> int:
+    """Last day (days since epoch) on which anything happened to an order. Orders placed less than the funnel
+    window before it have not had the full window yet (DECISIONS #31)."""
+    first = out[out["first"] == 1]
+    latest = first["day"] + first[["deliv", "appr", "ship"]].max(axis=1, skipna=True).fillna(0).clip(lower=0)
+    return int(latest.max())
+
+
 def to_columnar(out: pd.DataFrame) -> dict[str, list]:
     cols: dict[str, list] = {}
     for c in out.columns:
@@ -198,8 +240,13 @@ def build(zip_path: Path, out_dir: Path, source: str) -> dict[str, Any]:
         "months": mw,
         "revenue_cents": int(out["price"].sum()),
         "metrics": config.metrics(),  # labels and definitions shown on the page come from config/metrics.yml
+        "funnel": funnel_config(),
+        "data_end": data_end_day(out),
+        "funnel_totals": funnel_totals(out, lookups),
     }
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    ins = build_insights(out, lookups, cfg["epoch"], mw)
+    (out_dir / "insights.json").write_text(json.dumps(ins, indent=1), encoding="utf-8")
     return {
         "rows": meta["rows"],
         "orders": meta["orders"],

@@ -50,7 +50,7 @@ Insights: rules in `config/insights.yml`, run in the pipeline for every month pa
 | 2 | ETL: `python -m etl build` (`--zip` and optional `--kaggle`) | tests pass on a synthetic fixture; CP ran it once on the real data; output size, row count and sparse months reported; raw files deleted |
 | 3 | **Data profiling and page design:** profile real data, propose KPIs and extra pages | CP approves the KPI list and page list; SPEC and `config/metrics.yml` updated |
 | 4 | Dashboard core: crossfilter store, filter bar, reset, URL state, Executive summary | clicking filters every chart; totals match unfiltered KPIs; empty states shown; redraw time measured |
-| 5 | Analyst Explorer plus any approved extra pages (and small insight rules if kept) | pages reconcile with order count; rules tested |
+| 5 (built, Session 15) | Analyst Explorer plus any approved extra pages (and small insight rules if kept) | pages reconcile with order count; rules tested |
 | 6 | Publish: hub binding and card, real thumbnail, footer credits, README (source, licence, ShareAlike), `DATA_LICENSE.md` | live at the hub address; privacy headers present; CP signs off |
 
 ## Plan critique (risks, assumptions)
@@ -68,7 +68,7 @@ Real-data facts behind them: late rate 6.8% overall but 12.4% in Nov 2017 and 14
 | --- | --- |
 | Executive summary | 6 tiles, monthly revenue and orders trend, top categories, revenue by state, insights |
 | Delivery & experience | Late rate by month, delivery-day buckets vs review score, late vs on-time reviews, states by late rate and days |
-| Order funnel | Four-step funnel (Ordered to Delivered = closed won) with step-to-step conversion, lost and still-open shares, and a quality strip (on time, rated 4-5) for the won orders; conversion by month, state and category; click any bar and the whole funnel re-filters |
+| Order funnel | (Reworked, DECISIONS #30: trapezoid funnel with lost and still-open orders at each step on the side, plus a by-month table and trend of step shares.) Four-step funnel (Ordered to Delivered = closed won) with step-to-step conversion, lost and still-open shares, and a quality strip (on time, rated 4-5) for the won orders; conversion by month, state and category; click any bar and the whole funnel re-filters |
 | Products & regions | Category ranking (74 categories), states, weekday pattern, freight share; optional new vs returning customers |
-| Analyst Explorer | Sortable table by category, state, seller or month; sellers appear only here |
+| Analyst Explorer | (Reworked, DECISIONS #30) grouped filters, a measure switch and linked breakout charts by month, category, state, seller, delivery time and weekday; sellers appear only here |
 Notes: the dataset has no sales pipeline, so the funnel is the order lifecycle plus delivery and satisfaction. The funnel is close to flat overall (99.0% shipped, 97.8% delivered), so its value is in the filters: conversion by month, state, category and seller, and the lost and still-open shares. Orders from the last weeks of the window can still be open.

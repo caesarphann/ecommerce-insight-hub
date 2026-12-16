@@ -13,3 +13,7 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 export const monthLabel = (ym: string): string => `${MON[Number(ym.slice(5, 7)) - 1] ?? ''} ${ym.slice(0, 4)}`;
 /** "health_beauty" -> "Health beauty" */
 export const catLabel = (c: string): string => { const s = c.replaceAll('_', ' '); return s.charAt(0).toUpperCase() + s.slice(1); };
+/** Tooltip html: a bold title and one line per fact. */
+export const tipHtml = (title: string, lines: string[]): string => `<b>${title}</b><br/>${lines.join('<br/>')}`;
+/** Share of a count, or null when the denominator is zero. */
+export const rate = (num: number, den: number): number | null => (den > 0 ? num / den : null);

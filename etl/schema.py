@@ -19,9 +19,11 @@ ORDER_COLS = [
     "review",
     "stage",
     "repeat",
+    "appr",
+    "ship",
 ]
 
-ORDER_LEVEL = ["deliv", "late", "review", "stage", "repeat"]
+ORDER_LEVEL = ["deliv", "late", "review", "stage", "repeat", "appr", "ship"]
 
 
 def schema(n_cat: int, n_state: int, n_seller: int, n_status: int, n_stage: int) -> pa.DataFrameSchema:
@@ -44,6 +46,8 @@ def schema(n_cat: int, n_state: int, n_seller: int, n_status: int, n_stage: int)
             "review": pa.Column("Int64", pa.Check.in_range(1, 5), **nullable),
             "stage": pa.Column("Int64", pa.Check.in_range(0, n_stage - 1), **nullable),
             "repeat": pa.Column("Int64", pa.Check.isin([0, 1]), **nullable),
+            "appr": pa.Column("Int64", **nullable),
+            "ship": pa.Column("Int64", **nullable),
         },
         strict=True,
         ordered=True,

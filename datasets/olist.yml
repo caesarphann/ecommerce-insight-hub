@@ -47,6 +47,11 @@ stages:
 # The window is the longest unbroken run of non-partial months.
 partial_month_ratio: 0.2
 
+# Months dropped from the data entirely (DECISIONS #32): the dataset's first months (Sep to Dec 2016) and last month
+# (Sep 2018) hold a handful of orders, which make every chart and rate look odd. Orders placed in them are removed
+# after the repeat flag is computed, so a later order is still marked as returning.
+exclude_months: ["2016-09", "2016-10", "2016-11", "2016-12", "2018-09"]
+
 license_notice: >-
   Derived from the Olist Brazilian E-Commerce public dataset, licensed CC BY-NC-SA 4.0
   (https://creativecommons.org/licenses/by-nc-sa/4.0/). Adapted: aggregated to one row per order item,

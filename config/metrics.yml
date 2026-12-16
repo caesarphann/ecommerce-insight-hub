@@ -41,3 +41,29 @@ repeat_share:
   definition: Share of orders placed by a customer who had ordered before. Needs the `repeat` flag added to the ETL (optional extra, DECISIONS #22).
   format: percent
   better: higher
+# Funnel measures (Milestone 5, DECISIONS #23, #24). Shares of the orders in view.
+won_rate:
+  label: Closed won (delivered)
+  definition: Share of orders whose status is delivered.
+  format: percent
+  better: higher
+lost_rate:
+  label: Lost (canceled or unavailable)
+  definition: Share of orders whose status is canceled or unavailable.
+  format: percent
+  better: lower
+open_rate:
+  label: Still open
+  definition: Share of orders in any other status (created, approved, invoiced, processing, shipped).
+  format: percent
+  better: lower
+ontime_rate:
+  label: On time (of delivered)
+  definition: Share of delivered orders with a delivery date on or before the estimated date (the 8 delivered orders without a delivery date are left out).
+  format: percent
+  better: higher
+rated45_rate:
+  label: Rated 4-5 (of delivered)
+  definition: Share of delivered orders with a review whose latest score is 4 or 5.
+  format: percent
+  better: higher

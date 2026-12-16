@@ -25,6 +25,9 @@ def dataset(name: str = "olist") -> dict[str, Any]:
     for key in ("name", "grain", "publish_dir"):
         if key not in cfg:
             raise ValueError(f"datasets/{name}.yml is missing '{key}'")
+    for m in cfg.get("exclude_months", []):
+        if not (isinstance(m, str) and len(m) == 7 and m[4] == "-" and m[:4].isdigit() and m[5:].isdigit()):
+            raise ValueError(f"datasets/{name}.yml exclude_months must be 'YYYY-MM' strings, got {m!r}")
     return cfg
 
 
@@ -34,4 +37,15 @@ def metrics() -> dict[str, Any]:
         missing = [f for f in ("label", "definition", "format", "better") if f not in m]
         if missing:
             raise ValueError(f"metric '{key}' is missing {missing}")
+    return cfg
+
+
+def insights() -> dict[str, Any]:
+    cfg = load_yaml("config/insights.yml")
+    rules = cfg.get("rules")
+    needed = (
+        "revenue_move", "late_spike", "review_drop_with_late", "slower_delivery", "category_leader_change",
+    )
+    if not isinstance(rules, dict) or any(k not in rules for k in needed):
+        raise ValueError(f"config/insights.yml needs rules: {', '.join(needed)}")
     return cfg

@@ -12,7 +12,7 @@ from tests.fakedata import make_zip
 @pytest.fixture(scope="module")
 def built(tmp_path_factory):
     z = make_zip(tmp_path_factory.mktemp("raw") / "fake.zip")
-    cfg = config.dataset()
+    cfg = {**config.dataset(), "exclude_months": []}  # raw transform; exclusion has its own test below
     out, lookups = transform(read_zip(z, cfg), cfg)
     return z, cfg, out, lookups
 
@@ -28,7 +28,7 @@ def test_grain_and_first_rows(built):
 def test_order_level_only_on_first_rows(built):
     out = built[2]
     later = out[out["first"] == 0]
-    assert later[["deliv", "late", "review", "stage", "repeat"]].isna().all().all()
+    assert later[["deliv", "late", "review", "stage", "repeat", "appr", "ship"]].isna().all().all()
     assert out.loc[out["first"] == 1, "stage"].notna().all()
 
 
@@ -126,6 +126,8 @@ def test_build_outputs_and_no_ids(built, tmp_path):
         "review",
         "stage",
         "repeat",
+        "appr",
+        "ship",
     }
     blob = (tmp_path / "orders.json").read_text() + (tmp_path / "meta.json").read_text()
     for needle in ("o1", '"c1"', '"u1"', "s001", "p1", "geolocation"):
@@ -175,3 +177,52 @@ def test_repeat_flag_marks_later_order_of_same_customer(built):
     assert 0 < first["repeat"].mean() < 1  # some repeat, some not
     # In the fixture customers pair up (u{i//2}), so repeat orders can be at most half of all orders.
     assert first["repeat"].sum() <= len(first) / 2 + 1
+
+
+def test_approval_and_ship_days_and_data_end(built):
+    from etl.build import data_end_day
+
+    out = built[2]
+    first = out[out["first"] == 1]
+    assert (first["appr"].dropna() >= 0).all()
+    assert (first["ship"].dropna() >= first["appr"].dropna().min()).all()
+    delivered = first[first["deliv"].notna()]
+    assert (delivered["ship"] <= delivered["deliv"]).all()  # fake data: pick-up before delivery
+    assert data_end_day(out) >= int((first["day"] + first["deliv"].fillna(0)).max())
+
+
+def test_excluded_months_are_gone_but_repeat_flag_still_sees_them(built):
+    import pandas as pd
+
+    z = built[0]
+    cfg = config.dataset()
+    assert "2016-09" in cfg["exclude_months"]
+    kept, _ = transform(read_zip(z, cfg), cfg)
+    all_out = built[2]
+    month = (pd.Timestamp(cfg["epoch"]) + pd.to_timedelta(kept["day"], unit="D")).dt.strftime("%Y-%m")
+    assert not month.isin(cfg["exclude_months"]).any()
+    assert len(kept) < len(all_out) and int(kept["first"].sum()) < int(all_out["first"].sum())
+    assert kept["price"].sum() < all_out["price"].sum()
+
+
+def test_bad_exclude_month_fails(monkeypatch):
+    real = config.load_yaml
+    monkeypatch.setattr(config, "load_yaml", lambda p: {**real(p), "exclude_months": ["2016-9"]})
+    with pytest.raises(ValueError, match="exclude_months"):
+        config.dataset()
+
+
+def test_export_csv_decodes_codes_and_keeps_every_row(built, tmp_path):
+    from etl.export import COLUMNS, export_csv
+
+    rep = build(built[0], tmp_path / "data", "test")
+    dest = tmp_path / "x" / "orders.csv"
+    n = export_csv(tmp_path / "data", dest)
+    df = pd.read_csv(dest, encoding="utf-8-sig")
+    assert n == rep["rows"] == len(df)
+    assert list(df.columns) == COLUMNS
+    assert df["first_item_of_order"].sum() == rep["orders"]
+    raw = json.loads((tmp_path / "data" / "orders.json").read_text())["cols"]
+    assert abs(df["price"].sum() - sum(raw["price"]) / 100) < 0.01
+    assert set(df["order_status"]) <= set(config.dataset()["statuses"])
+    assert df["seller"].str.startswith(("Seller", "Other")).all()  # codes only, no real seller ids

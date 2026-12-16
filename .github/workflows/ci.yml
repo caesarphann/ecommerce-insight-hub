@@ -43,6 +43,6 @@ jobs:
       - name: Privacy check (crawlers blocked, noindex everywhere)
         run: |
           grep -q 'noindex' dist/index.html
-          grep -q 'noindex' dist/explorer/index.html
+          for p in explorer delivery funnel products; do grep -q 'noindex' dist/$p/index.html; done
           grep -q 'Disallow: /' dist/robots.txt
           test -f dist/_headers

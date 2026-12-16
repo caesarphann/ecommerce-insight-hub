@@ -11,3 +11,5 @@ Project 2 of CP's portfolio: a click-to-cross-filter dashboard on the Olist Braz
 licence details: TODO (CP to supply; see STATE.md). The data file is not committed until the licence is confirmed.
 
 See `docs/SPEC.md`, `DECISIONS.md`, `STATE.md`, `CLAUDE.md`.
+
+**Explore in Excel (local, no tokens):** `python -m etl export` writes `exports/orders.csv` (git-ignored) from the built data: one row per order item with readable names. Use `first_item_of_order = 1` to count orders.

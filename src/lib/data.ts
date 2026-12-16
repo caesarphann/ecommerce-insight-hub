@@ -7,11 +7,18 @@ export interface Meta {
   lookups: { cat: string[]; state: string[]; seller: string[]; status: string[]; stage: string[] };
   months: { months: string[]; orders: number[]; partial: boolean[]; window: [string, string] | null };
   metrics: Record<string, MetricDef>;
+  funnel?: { steps: { name: string; rule: string }[]; won: string[]; lost: string[]; open: string[]; quality: { name: string; rule: string }[]; window_days?: number };
+  data_end?: number;
+  funnel_totals?: { ordered: number; approved: number; shipped: number; delivered: number; lost: number; open: number };
 }
+export interface Insight { id: string; tone: 'good' | 'bad' | 'flat'; text: string }
+export interface Insights { window: [string, string] | null; months: Record<string, Insight[]> }
 type Col = (number | null)[];
 export interface Cols {
   day: Col; cat: Col; state: Col; seller: Col; status: Col; price: Col; freight: Col; first: Col;
-  deliv: Col; late: Col; review: Col; stage: Col; repeat?: Col; // repeat is absent in files built before Milestone 4
+  deliv: Col; late: Col; review: Col; stage: Col;
+  repeat?: Col; // absent in files built before Milestone 4
+  appr?: Col; ship?: Col; // days from purchase to approval / carrier pick-up; absent before the 30-day funnel (#31)
 }
 export interface Data { meta: Meta; n: number; cols: Cols }
 
@@ -25,4 +32,11 @@ export async function loadData(): Promise<Data> {
   if (!o.ok || !m.ok) throw new Error(`Data request failed (${o.status}/${m.status})`);
   const orders = (await o.json()) as { n: number; cols: Cols };
   return { meta: (await m.json()) as Meta, n: orders.n, cols: orders.cols };
+}
+
+/** insights.json is optional (older builds have none); the page then hides the panel. */
+export async function loadInsights(): Promise<Insights | null> {
+  const url = files['../data/insights.json'];
+  if (!url) return null;
+  try { const r = await fetch(url); return r.ok ? ((await r.json()) as Insights) : null; } catch { return null; }
 }
