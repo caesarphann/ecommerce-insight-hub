@@ -210,3 +210,19 @@ def test_bad_exclude_month_fails(monkeypatch):
     monkeypatch.setattr(config, "load_yaml", lambda p: {**real(p), "exclude_months": ["2016-9"]})
     with pytest.raises(ValueError, match="exclude_months"):
         config.dataset()
+
+
+def test_export_csv_decodes_codes_and_keeps_every_row(built, tmp_path):
+    from etl.export import COLUMNS, export_csv
+
+    rep = build(built[0], tmp_path / "data", "test")
+    dest = tmp_path / "x" / "orders.csv"
+    n = export_csv(tmp_path / "data", dest)
+    df = pd.read_csv(dest, encoding="utf-8-sig")
+    assert n == rep["rows"] == len(df)
+    assert list(df.columns) == COLUMNS
+    assert df["first_item_of_order"].sum() == rep["orders"]
+    raw = json.loads((tmp_path / "data" / "orders.json").read_text())["cols"]
+    assert abs(df["price"].sum() - sum(raw["price"]) / 100) < 0.01
+    assert set(df["order_status"]) <= set(config.dataset()["statuses"])
+    assert df["seller"].str.startswith(("Seller", "Other")).all()  # codes only, no real seller ids

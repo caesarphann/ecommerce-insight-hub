@@ -72,6 +72,7 @@ void startPage(['trend'], (store) => {
     const bm = store.byValue('month');
     const tot = store.total();
     const rows = shown.map((i) => ({ i, a: bm.get(i) })).filter((r): r is { i: number; a: Acc } => r.a !== undefined && r.a.wn > 0);
+    const newestFirst = [...rows].reverse(); // stats use all months; the table lists the latest first
     const stats = MEASURES.map((m) => {
       const rs = rows.map((r) => (m.n(r.a) / r.a.wn) * 100);
       const avg = rate(sum(rows.map((r) => m.n(r.a))), sum(rows.map((r) => r.a.wn))) ?? 0;
@@ -89,7 +90,7 @@ void startPage(['trend'], (store) => {
       return `<td class="num"${shade ? ` style="background:${mix(t)}"` : ''}><b>${pct(v)}</b>${shade ? ` <small class="gap">(${gap} pp)</small>` : ''}<small>${int(m.n(a))} orders</small></td>`;
     };
     const line = (a: Acc, shade: boolean) => `<td class="num">${int(a.wn)}</td>${MEASURES.map((_, mi) => cell(a, mi, shade)).join('')}`;
-    const body = rows.map(({ i, a }) =>
+    const body = newestFirst.map(({ i, a }) =>
       `<tr data-code="${i}" tabindex="0" class="${store.isSelected('month', i) ? 'on' : ''}"><td>${monthLabel(months[i] ?? '')}${meta.months.partial[i] ? ' <span class="mut">(partial)</span>' : ''}</td>${line(a, true)}</tr>`).join('');
     table.innerHTML = `<thead><tr><th>Month of order</th><th class="num">Orders placed</th>${MEASURES.map((m) => `<th class="num">${m.name}<small>% of ordered · vs average</small></th>`).join('')}</tr></thead>`
       + `<tbody>${body}</tbody><tfoot><tr class="tot"><td>All in view (the average)</td>${line(tot, false)}</tr></tfoot>`;

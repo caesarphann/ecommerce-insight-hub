@@ -94,3 +94,8 @@ footer{margin-top:40px;font-size:13px;color:var(--mut);border-top:1px solid var(
 .xtbl th small{display:block;font-weight:400;font-size:11px;color:var(--mut)}
 
 .xtbl td small{display:block;font-size:11px;color:var(--mut)}.xtbl td .gap{display:inline;font-size:11px}.xtbl td b{font-weight:650}
+
+/* by-month table: about 12 months visible, newest first, header and average row stay in view */
+.scroll12{max-height:calc(var(--row,57px) * 12 + 70px);overflow-y:auto}
+.scroll12 .xtbl thead th{position:sticky;top:0;z-index:2}
+.scroll12 .xtbl tfoot td{position:sticky;bottom:0;z-index:2}

@@ -11,6 +11,7 @@ __pycache__/
 # Raw and downloaded data never enters git (DECISIONS #2, #4)
 /data/
 *.csv
+/exports/
 *.zip
 *.parquet
 # Held back until CP confirms the dataset licence (DECISIONS #14). Remove this line then.
