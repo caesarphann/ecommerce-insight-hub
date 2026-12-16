@@ -107,7 +107,7 @@ def transform(frames: dict[str, pd.DataFrame], cfg: dict[str, Any]) -> tuple[pd.
     for c in ("deliv", "late", "review", "stage", "repeat", "appr", "ship"):
         df[c] = df[c].where(df["first"] == 1, pd.NA).astype("Int64")
 
-    # Drop the months CP excluded (DECISIONS #32); later steps (lookups, seller ranks, totals) see only the rest.
+    # Drop the excluded months (DECISIONS #32); later steps (lookups, seller ranks, totals) see the rest.
     month = (pd.Timestamp(cfg["epoch"]) + pd.to_timedelta(df["day"], unit="D")).dt.strftime("%Y-%m")
     df = df[~month.isin(cfg.get("exclude_months", []))].reset_index(drop=True)
 
