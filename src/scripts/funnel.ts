@@ -13,6 +13,7 @@ void startPage(['trend'], (store) => {
   const meta = store.data.meta;
   const months = meta.months.months;
   const win = meta.funnel?.window_days ?? 30;
+  const shown = months.map((_, i) => i);
   const steps = [`Ordered`, `Approved`, `Shipped`, `Delivered`];
   const timed = store.data.cols.appr !== undefined;
   document.querySelectorAll<HTMLElement>('[data-win]').forEach((e) => { e.textContent = String(win); });
@@ -57,20 +58,41 @@ void startPage(['trend'], (store) => {
       + (t.young ? ` ${int(t.young)} more orders were placed less than ${win} days before the data ends and are left out.` : '');
   }
 
-  const pc = (n: number, d: number, shade = true): string => {
-    const v = rate(n, d);
-    return `<td class="num"${shade && v !== null ? ` style="background:color-mix(in srgb, var(--s1) ${Math.round(8 + v * 42)}%, transparent)"` : ''}>${int(n)} · ${v === null ? '–' : pct(v)}</td>`;
-  };
+  // Each rate column is compared with its own average over the months in view (weighted by orders): the cell shows the
+  // rate and the gap in percentage points. Green = better than usual, red = worse; Lost and Still open are better when lower.
+  const MEASURES: { name: string; n: (a: Acc) => number; goodHigh: boolean }[] = [
+    { name: 'Approved', n: (a) => a.wap, goodHigh: true },
+    { name: 'Shipped', n: (a) => a.wsh, goodHigh: true },
+    { name: 'Delivered (won)', n: (a) => a.wwon, goodHigh: true },
+    { name: 'Lost', n: (a) => sum(a.wlost), goodHigh: false },
+    { name: `Still open at day ${win}`, n: (a) => sum(a.wopen), goodHigh: false },
+  ];
+  const mix = (t: number): string => `color-mix(in srgb, ${t < 0 ? 'var(--good)' : 'var(--crit)'} ${Math.round(Math.min(1, Math.abs(t)) * 38)}%, transparent)`;
   function drawTable(): void {
     const bm = store.byValue('month');
     const tot = store.total();
-    const line = (a: Acc) => `<td class="num">${int(a.wn)}</td>${pc(a.wap, a.wn)}${pc(a.wsh, a.wn)}${pc(a.wwon, a.wn)}${pc(sum(a.wlost), a.wn, false)}${pc(sum(a.wopen), a.wn, false)}`;
-    const body = months.map((m, i) => ({ i, m, a: bm.get(i) })).filter((r) => r.a && r.a.wn > 0).map(({ i, m, a }) =>
-      `<tr data-code="${i}" tabindex="0" class="${store.isSelected('month', i) ? 'on' : ''}"><td>${monthLabel(m)}${meta.months.partial[i] ? ' <span class="mut">(partial)</span>' : ''}</td>${line(a as Acc)}</tr>`).join('');
-    table.innerHTML = `<thead><tr><th>Month of order</th><th class="num">Orders placed</th><th class="num">Approved<small>% of ordered</small></th>`
-      + `<th class="num">Shipped<small>% of ordered</small></th><th class="num">Delivered (won)<small>% of ordered</small></th>`
-      + `<th class="num">Lost<small>% of ordered</small></th><th class="num">Still open at day ${win}<small>% of ordered</small></th></tr></thead>`
-      + `<tbody>${body}</tbody><tfoot><tr class="tot"><td>All in view</td>${line(tot)}</tr></tfoot>`;
+    const rows = shown.map((i) => ({ i, a: bm.get(i) })).filter((r): r is { i: number; a: Acc } => r.a !== undefined && r.a.wn > 0);
+    const stats = MEASURES.map((m) => {
+      const rs = rows.map((r) => (m.n(r.a) / r.a.wn) * 100);
+      const avg = rate(sum(rows.map((r) => m.n(r.a))), sum(rows.map((r) => r.a.wn))) ?? 0;
+      const sd = Math.sqrt(rs.reduce((x, v) => x + (v - avg * 100) ** 2, 0) / Math.max(1, rs.length));
+      return { avg: avg * 100, sd };
+    });
+    const cell = (a: Acc, mi: number, shade: boolean): string => {
+      const m = MEASURES[mi] as (typeof MEASURES)[number];
+      const st = stats[mi] as { avg: number; sd: number };
+      const v = rate(m.n(a), a.wn);
+      if (v === null) return '<td class="num">–</td>';
+      const dv = v * 100 - st.avg;
+      const t = st.sd > 1e-9 ? Math.max(-1, Math.min(1, dv / (2 * st.sd))) * (m.goodHigh ? -1 : 1) : 0;
+      const gap = Math.abs(dv) < 0.05 ? '0.0' : `${dv > 0 ? '+' : '−'}${Math.abs(dv).toFixed(1)}`;
+      return `<td class="num"${shade ? ` style="background:${mix(t)}"` : ''}><b>${pct(v)}</b>${shade ? ` <small class="gap">(${gap} pp)</small>` : ''}<small>${int(m.n(a))} orders</small></td>`;
+    };
+    const line = (a: Acc, shade: boolean) => `<td class="num">${int(a.wn)}</td>${MEASURES.map((_, mi) => cell(a, mi, shade)).join('')}`;
+    const body = rows.map(({ i, a }) =>
+      `<tr data-code="${i}" tabindex="0" class="${store.isSelected('month', i) ? 'on' : ''}"><td>${monthLabel(months[i] ?? '')}${meta.months.partial[i] ? ' <span class="mut">(partial)</span>' : ''}</td>${line(a, true)}</tr>`).join('');
+    table.innerHTML = `<thead><tr><th>Month of order</th><th class="num">Orders placed</th>${MEASURES.map((m) => `<th class="num">${m.name}<small>% of ordered · vs average</small></th>`).join('')}</tr></thead>`
+      + `<tbody>${body}</tbody><tfoot><tr class="tot"><td>All in view (the average)</td>${line(tot, false)}</tr></tfoot>`;
   }
 
   function drawTrend(): void {

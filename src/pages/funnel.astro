@@ -17,7 +17,7 @@ import ChartCard from '../components/ChartCard.astro';
       <section class="grid">
         <div class="card wide">
           <h2>Funnel by month of order (<span data-win>30</span>-day window)</h2>
-          <p class="mut sm hint">Each row is the orders placed that month. Approved, Shipped, Delivered, Lost and Still open show the count and the share of the orders placed. Click a row to filter.</p>
+          <p class="mut sm hint">Each row is the orders placed that month. Each cell shows the share of the orders placed that month and how far it is from the average of the months in view: green is better than usual, red is worse (for Lost and Still open, lower is better). Click a row to filter.</p>
           <div class="tablewrap"><table id="mtable" class="xtbl"></table></div>
           <p class="note empty-inline" id="e-mtable" hidden>No orders match these filters.</p>
         </div>
