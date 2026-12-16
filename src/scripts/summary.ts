@@ -223,13 +223,13 @@ void startPage(['yoy', 'cat', 'ontime', 'pay', 'sellers'], (store: Store) => {
     const ot = last12.map((i) => { const a = monthAcc(i); return a && a.ln ? (1 - a.lsum / a.ln) * 100 : null; });
     const rv = last12.map((i) => { const a = monthAcc(i); return a && a.rn ? a.rsum / a.rn : null; });
     const dots = (v: (number | null)[]) => v.map((x, n) => ({ value: x, symbolSize: inScope(last12[n] as number) ? 10 : 5 }));
-    const cx = (i: number) => ({ type: 'category' as const, gridIndex: i, data: last12.map(short), ...axis, splitLine: { show: false }, axisTick: { show: false }, axisLabel: { color: p.mut, interval: 0, show: i === 1 } });
+    const cx = (i: number) => ({ type: 'category' as const, gridIndex: i, data: last12.map(short), ...axis, splitLine: { show: false }, axisTick: { show: false }, axisLabel: { color: p.mut, interval: 0, rotate: 45, show: i === 1 } });
     ontimeChart.setOption({
       ...sty, axisPointer: { link: [{ xAxisIndex: 'all' }] },
-      grid: [{ left: 52, right: 16, top: 26, height: 108 }, { left: 52, right: 16, top: 176, height: 88 }],
+      grid: [{ left: 52, right: 16, top: 26, height: 108 }, { left: 52, right: 16, top: 170, height: 78 }],
       title: [
         { text: 'On-time rate', left: 52, top: 0, textStyle: { fontSize: 12, color: p.s1 } },
-        { text: 'Avg review score', left: 52, top: 150, textStyle: { fontSize: 12, color: p.s2 } },
+        { text: 'Avg review score', left: 52, top: 144, textStyle: { fontSize: 12, color: p.s2 } },
       ],
       tooltip: { trigger: 'axis', ...tip, formatter: (a: unknown) => {
         const i = (a as { dataIndex: number }[])[0]?.dataIndex ?? 0, m = last12[i] ?? 0;
@@ -287,6 +287,6 @@ void startPage(['yoy', 'cat', 'ontime', 'pay', 'sellers'], (store: Store) => {
       const v = all > 0 ? (top / all) * 100 : null;
       return { code: i, label: short(i), value: v, tip: tipHtml(monthLabel(months[i] ?? ''), [v === null ? 'No orders' : `Top ${topN} sellers ${v.toFixed(1)}% of revenue`]) };
     });
-    sellers.draw(shareRows, { fmt: (v) => `${v.toFixed(0)}%` });
+    sellers.draw(shareRows, { fmt: (v) => `${v.toFixed(0)}%`, rotate: 45, bottom: 56 });
   };
 });
