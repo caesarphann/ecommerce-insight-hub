@@ -310,3 +310,5 @@ Three cards across: bridge, rolling revenue, first-time/repeat bars; heat table 
 
 ### #57 Category trend tiles swapped back for the earlier share panels (CP, 2026-12-24)
 CP disliked the full-width revenue tiles. The earlier two-column share panels (9 biggest plus Other) sit beside the heat table; the first-time/repeat scorecards move to the bottom, full width.
+
+### #58 Category trend panels show dollars, not shares (CP, 2026-12-24; refines #57)
