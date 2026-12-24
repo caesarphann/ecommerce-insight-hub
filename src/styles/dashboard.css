@@ -107,7 +107,6 @@ footer{margin-top:40px;font-size:13px;color:var(--mut);border-top:1px solid var(
 .seg .icon{width:18px;height:18px}
 .theme-seg button{padding:0 12px}
 .soon h2{margin-top:8px}.soon ul{margin:6px 0 0;padding-left:20px;color:var(--mut)}
-footer a[aria-current=page]{font-weight:600;color:var(--ink)}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
 /* Milestone 2b: Bento look, palette B (Ocean teal), CP's pick (DECISIONS #44) */
@@ -182,5 +181,6 @@ h1{letter-spacing:-.02em}
 .flbl{font-size:14px;font-weight:600;min-width:130px}
 .fsel{display:inline-flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mut)}
 .fsel select{font:inherit;font-size:14px;color:var(--ink);padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);max-width:190px}
+.fsel input{font:inherit;font-size:14px;color:var(--ink);padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);width:90px}
 .fsel select.on{border-color:var(--acc);font-weight:600}
 #f-segments{margin:0}

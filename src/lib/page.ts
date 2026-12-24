@@ -41,7 +41,8 @@ export async function startPage(chartIds: string[], setup: (store: Store) => (em
     bar();
     cmpBtns.forEach((b) => b.setAttribute('aria-checked', String(b.dataset.cmp === store.compare)));
     $('ol-note').hidden = !store.orderLevelFilter();
-    $('perf').textContent = `Redraw ${(performance.now() - t0).toFixed(0)} ms · ${int(tot.ord)} orders in view of ${int(meta.orders)}`;
+    $('perf').textContent = `${int(tot.ord)} orders in view of ${int(meta.orders)}`;
+    $('perf').dataset.ms = (performance.now() - t0).toFixed(0); // redraw time, for testing
   }
   store.subscribe(render);
   store.syncLinks();

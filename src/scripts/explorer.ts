@@ -4,12 +4,12 @@ import { catLabel, int, money, monthLabel, tipHtml } from '../lib/format';
 import { barView, css, mount, palette, type EOption, type Row } from '../lib/charts';
 import { TILES } from '../lib/metrics';
 import { $, startPage } from '../lib/page';
+import { dropdowns } from '../lib/dropdowns';
 import { makeTiles } from '../lib/tiles';
-import { DIM_LABEL, L, LITE, type DimKey, type Store } from '../lib/store';
+import { L, LITE, type DimKey, type Store } from '../lib/store';
 import { compared, shiftMonth, span, sumAcc } from '../lib/compare';
 import { INST_EDGES, INST_NAMES, LATENESS_NAMES, PRICE_NAMES, bandOf, cohortGrid, cumulativeShare, pctChange } from '../lib/bands';
 
-const FILTER_DIMS: DimKey[] = ['cat', 'state', 'seller', 'pay', 'dist', 'size'];
 const MIN_ORDERS = 20; // a rate under this many orders is too noisy to plot
 const MIN_REVIEWS = 10;
 const TOP_CATS = 10;
@@ -64,39 +64,11 @@ void startPage(['var', 'month', 'movers', 'inst', 'pareto', 'bcat', 'bstate', 'b
   const last12 = winIdx.slice(-12); // month charts show the latest 12 full months (CP, #47)
   const lastFull = winIdx[winIdx.length - 1] ?? months.length - 1;
   const short = (i: number): string => { const ym = months[i] ?? ''; return `${MON[Number(ym.slice(5, 7)) - 1] ?? ''} ${ym.slice(2, 4)}`; };
-  const label = (k: DimKey, c: number): string => {
-    const n = store.names[k][c] ?? String(c);
-    return k === 'cat' || k === 'pay' ? catLabel(n) : n;
-  };
   const epochDow = (new Date(`${meta.epoch}T00:00:00Z`).getUTCDay() + 6) % 7; // weekday of day 0, Monday = 0
   const otherSeller = meta.lookups.seller.length - 1; // the last seller entry is "Other sellers"
   const has = (c: keyof typeof cols): boolean => cols[c] !== undefined;
 
-  // ---- filter dropdowns: one checkbox list per dimension, built once, ticked from the store on every redraw ----
-  const shown = FILTER_DIMS.filter((k) => (k !== 'pay' || has('pay')) && (k !== 'dist' || has('dist')) && (k !== 'size' || has('vol')));
-  $('dds').innerHTML = shown.map((k) => `<details class="dd" data-k="${k}"><summary>${DIM_LABEL[k]}<span class="cnt"></span></summary><div class="ddl">`
-    + store.names[k].map((_, c) => `<label><input type="checkbox" data-c="${c}"> ${esc(label(k, c))}</label>`).join('') + '</div></details>').join('');
-  $('dds').addEventListener('change', (e) => {
-    const input = e.target as HTMLInputElement;
-    const k = (input.closest('details') as HTMLElement).dataset.k as DimKey;
-    store.toggle(k, Number(input.dataset.c));
-  });
-  document.addEventListener('click', (e) => {
-    document.querySelectorAll<HTMLDetailsElement>('#dds details[open]').forEach((d) => { if (!d.contains(e.target as Node)) d.open = false; });
-  });
-  function syncDropdowns(): void {
-    document.querySelectorAll<HTMLElement>('#dds details').forEach((d) => {
-      const k = d.dataset.k as DimKey;
-      d.querySelectorAll<HTMLInputElement>('input').forEach((i) => { i.checked = store.isSelected(k, Number(i.dataset.c)); });
-      const n = store.selected(k).length;
-      (d.querySelector('.cnt') as HTMLElement).textContent = n ? ` (${n})` : '';
-      d.classList.toggle('on', n > 0);
-    });
-  }
-  $('copy').addEventListener('click', () => {
-    const done = (msg: string) => { $('copy-msg').textContent = msg; setTimeout(() => { $('copy-msg').textContent = ''; }, 2500); };
-    void (navigator.clipboard?.writeText(location.href).then(() => done('Link copied.'), () => done('Could not copy: copy the address bar.')) ?? done('Could not copy: copy the address bar.'));
-  });
+  const syncDropdowns = dropdowns(store);
 
   // ---- charts ----
   const monthView = barView($('c-month'), store, 'month');

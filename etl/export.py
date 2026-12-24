@@ -39,6 +39,8 @@ COLUMNS = [
     "product_weight_g",
     "product_volume_cm3",
     "seller_distance_km",
+    "order_was_late",
+    "same_state_as_seller",
 ]
 
 
@@ -77,6 +79,8 @@ def to_frame(src: Path) -> pd.DataFrame:
         ("product_weight_g", "wt"),
         ("product_volume_cm3", "vol"),
         ("seller_distance_km", "dist"),
+        ("order_was_late", "olate"),
+        ("same_state_as_seller", "same"),
     ]:
         out[name] = df[col].astype("Int64") if col in df else pd.NA
     out["payment_type"] = (

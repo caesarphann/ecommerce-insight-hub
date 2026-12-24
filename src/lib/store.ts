@@ -162,6 +162,12 @@ export class Store {
       pband: (i) => bandOf((c.price[i] as number) / 100, PRICE_EDGES),
       lbl: (i) => (c.first[i] !== 1 ? -1 : latenessBand(c.late[i], c.deliv[i], c.est?.[i])),
     };
+    // Every value is worked out once, up front: filtering and scanning then read an array instead of recomputing.
+    for (const k of DIM_KEYS) {
+      const f = this.val[k];
+      const a = Int32Array.from({ length: data.n }, (_, i) => f(i));
+      this.val[k] = (i) => a[i] as number;
+    }
     this.dims = Object.fromEntries(DIM_KEYS.map((k) => [k, this.cf.dimension(this.val[k])])) as Record<DimKey, crossfilter.Dimension<number, number>>;
     const add = (a: Acc, i: number): Acc => this.step(a, i, 1);
     const rem = (a: Acc, i: number): Acc => this.step(a, i, -1);
@@ -260,6 +266,8 @@ export class Store {
   }
 
   // ---- reads ----
+  /** One row's value in a dimension (-1: the row has none, for order-level dimensions on later item rows). */
+  valueOf(k: DimKey, i: number): number { return this.val[k](i); }
   total(): Acc { return this.all.value(); }
   /** Per-value accumulators for one dimension, ignoring that dimension's own filter (crossfilter semantics). */
   byValue(k: DimKey): Map<number, Acc> {

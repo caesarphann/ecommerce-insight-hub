@@ -178,6 +178,11 @@ def transform(frames: dict[str, pd.DataFrame], cfg: dict[str, Any]) -> tuple[pd.
     df["first"] = (df["order_item_id"] == df.groupby("order_id")["order_item_id"].transform("min")).astype(
         "int64"
     )
+    # Milestone 6 (#53): on every item row, so late revenue and same-state delivery count all items.
+    seller_state = frames["sellers"].drop_duplicates("seller_id").set_index("seller_id")["seller_state"]
+    from_state = df["seller_id"].map(seller_state)
+    df["same"] = (from_state == df["customer_state"]).astype("Int64").where(from_state.notna(), pd.NA)
+    df["olate"] = df["late"].astype("Int64")
     for c in ("deliv", "late", "review", "stage", "repeat", "appr", "ship", *ORDER_LEVEL_NEW):
         df[c] = df[c].where(df["first"] == 1, pd.NA).astype("Int64")
 

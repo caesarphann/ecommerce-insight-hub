@@ -13,16 +13,84 @@ export const palette = () => ({ ink: css('--ink'), mut: css('--mut'), line: css(
 export function mount(el: HTMLElement): echarts.ECharts {
   const chart = echarts.init(el, undefined, { renderer: 'canvas' });
   new ResizeObserver(() => chart.resize()).observe(el);
+  deferOffscreen(chart, el);
   return chart;
 }
+
+/**
+ * Redraw speed (#53): a chart far from the screen keeps its latest option and draws when it is scrolled near,
+ * so a click only pays for the charts that can be seen. Printing draws everything first.
+ */
+function deferOffscreen(chart: echarts.ECharts, el: HTMLElement): void {
+  const draw = chart.setOption.bind(chart) as (...a: unknown[]) => void;
+  const clear = chart.clear.bind(chart);
+  const margin = 200;
+  let waiting: unknown[] | null = null;
+  const near = (): boolean => { const r = el.getBoundingClientRect(); return r.bottom > -margin && r.top < window.innerHeight + margin; };
+  const flush = (): void => { if (waiting) { const a = waiting; waiting = null; draw(...a); } };
+  chart.setOption = ((...a: unknown[]) => { waiting = a; if (near()) flush(); }) as typeof chart.setOption;
+  chart.clear = () => { waiting = null; return clear(); };
+  new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) flush(); }, { rootMargin: `${margin}px` }).observe(el);
+  window.addEventListener('beforeprint', flush);
+}
 export { echarts };
+
+export const theme = (p: ReturnType<typeof palette>) => ({
+  axis: { axisLine: { lineStyle: { color: p.line } }, axisLabel: { color: p.mut }, splitLine: { lineStyle: { color: p.line } } },
+  tip: { backgroundColor: p.card, borderColor: p.line, textStyle: { color: p.ink }, confine: true },
+});
+
+/**
+ * 100% stacked bars by month for one dimension (payment type, price band). `of(row)` gives [value, weight] or null.
+ * The dimension's own filter is ignored (other values stay visible, faded); clicking a segment toggles it.
+ */
+export function stackedShare(el: HTMLElement, store: Store, key: DimKey) {
+  const chart = mount(el);
+  let codes: number[] = [];
+  chart.on('click', (p) => { const c = codes[(p as { seriesIndex: number }).seriesIndex]; if (c !== undefined) store.toggle(key, c); });
+  return (months: number[], label: (m: number) => string, of: (row: number) => [number, number] | null, fmt: (v: number) => string, name: (n: string) => string): void => {
+    const p = palette();
+    const t = theme(p);
+    const col = new Map(months.map((m, n) => [m, n]));
+    const by = new Map<number, number[]>();
+    const total = months.map(() => 0);
+    store.scan(['month', key], (i) => {
+      const n = col.get(store.monthIdx[i] as number);
+      const v = n === undefined ? null : of(i);
+      if (n === undefined || !v || v[0] < 0) return;
+      let a = by.get(v[0]);
+      if (!a) by.set(v[0], (a = months.map(() => 0)));
+      a[n] = (a[n] as number) + v[1];
+      total[n] = (total[n] as number) + v[1];
+    });
+    codes = [...by.keys()].sort((a, b) => a - b);
+    const colors = [p.s1, p.s2, p.s3, ...['--s4', '--s5', '--s7', '--s8'].map(css)];
+    const any = store.hasFilter(key), scope = store.monthScope();
+    chart.setOption({
+      animation: false, grid: { left: 44, right: 12, top: 42, bottom: 52 },
+      legend: { top: 0, textStyle: { color: p.mut }, itemWidth: 12, itemHeight: 10 },
+      tooltip: { trigger: 'item', ...t.tip, formatter: (a: unknown) => {
+        const { seriesIndex: s, dataIndex: n } = a as { seriesIndex: number; dataIndex: number };
+        const c = codes[s] as number, v = by.get(c)?.[n] ?? 0;
+        return `<b>${label(months[n] as number)} · ${name(store.names[key][c] ?? '')}</b><br/>${((v / (total[n] || 1)) * 100).toFixed(1)}% (${fmt(v)})`;
+      } },
+      xAxis: { type: 'category', data: months.map(label), ...t.axis, splitLine: { show: false }, axisLabel: { color: p.mut, rotate: 45 } },
+      yAxis: { type: 'value', max: 100, ...t.axis, axisLabel: { color: p.mut, formatter: '{value}%' } },
+      series: codes.map((c, s) => ({
+        type: 'bar', stack: 'share', name: name(store.names[key][c] ?? ''), itemStyle: { color: colors[s % colors.length] },
+        data: (by.get(c) as number[]).map((v, n) => ({ value: total[n] ? Number(((v / (total[n] as number)) * 100).toFixed(2)) : null,
+          itemStyle: { color: colors[s % colors.length], opacity: (any && !store.isSelected(key, c)) || (scope.size && !scope.has(months[n] as number)) ? 0.35 : 1 } })),
+      })),
+    } as EOption, true);
+  };
+}
 
 // ---- shared bar-chart helper: every chart is a set of rows, each row one filter value ----
 export interface Row { code: number; label: string; value: number | null; tip: string; partial?: boolean | undefined }
 export interface BarCfg {
   horizontal?: boolean; fmt?: (v: number) => string; left?: number; bottom?: number; max?: number;
   /** Optional second series drawn as a line on a right-hand axis. */
-  line?: { name: string; data: (number | null)[]; fmt?: (v: number) => string; min?: number; max?: number };
+  line?: { name: string; data: (number | null)[]; fmt?: (v: number) => string; min?: number; max?: number; sameAxis?: boolean };
   rotate?: number;
 }
 const fade = (sel: boolean, any: boolean): number => (!any || sel ? 1 : 0.3);
@@ -52,14 +120,14 @@ export function barView(el: HTMLElement, store: Store, key: DimKey) {
       const series: unknown[] = [bars];
       const yAxis: unknown[] = cfg.horizontal ? [] : [val];
       if (cfg.line) {
-        series.push({ type: 'line', name: cfg.line.name, yAxisIndex: 1, data: cfg.line.data, symbol: 'circle', symbolSize: 6,
+        series.push({ type: 'line', name: cfg.line.name, yAxisIndex: cfg.line.sameAxis ? 0 : 1, data: cfg.line.data, symbol: 'circle', symbolSize: 6,
           lineStyle: { color: p.s2, width: 2 }, itemStyle: { color: p.s2 } });
         const lf = cfg.line.fmt ?? ((v: number) => String(v));
-        yAxis.push({ type: 'value', ...axis, splitLine: { show: false }, min: cfg.line.min, max: cfg.line.max, axisLabel: { color: p.mut, formatter: (v: number) => lf(v) } });
+        if (!cfg.line.sameAxis) yAxis.push({ type: 'value', ...axis, splitLine: { show: false }, min: cfg.line.min, max: cfg.line.max, axisLabel: { color: p.mut, formatter: (v: number) => lf(v) } });
       }
       chart.setOption({
         animation: false,
-        grid: { left: cfg.left ?? 56, right: cfg.line ? 44 : 20, top: cfg.line ? 28 : 10, bottom: cfg.bottom ?? 28 },
+        grid: { left: cfg.left ?? 56, right: cfg.line && !cfg.line.sameAxis ? 44 : 20, top: cfg.line ? 28 : 10, bottom: cfg.bottom ?? 28 },
         tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: p.card, borderColor: p.line,
           textStyle: { color: p.ink }, confine: true,
           formatter: (a: unknown) => rows[(a as { dataIndex: number }[])[0]?.dataIndex ?? 0]?.tip ?? '' },
