@@ -299,3 +299,6 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 - Price band mix is replaced by monthly revenue by category: a heat table (each month's own top 10, rest as "All others") beside one small line per big category (top 10 over the 12 months plus all others).
 - First-time vs repeat revenue: stacked monthly bars beside two scorecards. New item-level column `orepeat`; until the data is rebuilt, only each order's first item is counted (the card says so).
 - The Operations three-question layout CP picked is on hold (CP: previews first).
+
+### #56 Finance layout D (CP picked from four mockups, 2026-12-24)
+Three cards across: bridge, rolling revenue, first-time/repeat bars; heat table (two thirds) with stacked scorecards; state, AOV, payment; category trend lines full width. One column below 1100px.

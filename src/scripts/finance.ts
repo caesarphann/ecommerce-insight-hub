@@ -95,7 +95,7 @@ void startPage(['bridge', 'roll', 'state', 'aov', 'pay', 'heat', 'mini', 'rbar',
       const avg = rolling(revs, 3);
       const rows = full.map((i, n): Row => ({ code: i, label: short(i), value: revs[n] ?? null,
         tip: tipHtml(monthLabel(months[i] ?? ''), [`Revenue ${money(revs[n] ?? 0)}`, `3-month average ${avg[n] == null ? '–' : money(avg[n] as number)}`]) }));
-      rollView.draw(rows, { fmt: (v) => money(v, true), rotate: 45, bottom: 56, left: 64,
+      rollView.draw(rows, { fmt: (v) => money(v, true), rotate: 45, thin: true, bottom: 56, left: 64,
         line: { name: '3-month average', data: avg, sameAxis: true } });
     }
 
@@ -113,7 +113,7 @@ void startPage(['bridge', 'roll', 'state', 'aov', 'pay', 'heat', 'mini', 'rbar',
           const r = rows[(a as { dataIndex: number }).dataIndex];
           return r ? tipHtml(store.names.state[r.c] ?? '', [`Revenue ${money(r.rev)}`, `${(r.rev / avg).toFixed(1)}x the state average of ${money(avg)}`]) : '';
         } },
-        xAxis: { type: 'category', data: rows.map((r) => store.names.state[r.c]), ...t.axis, splitLine: { show: false }, axisLabel: { color: p.mut, interval: 0, rotate: 90 } },
+        xAxis: { type: 'category', data: rows.map((r) => store.names.state[r.c]), ...t.axis, splitLine: { show: false }, axisLabel: { color: p.mut, interval: 0, rotate: 90, fontSize: 9 } },
         yAxis: { type: 'value', ...t.axis, axisLabel: { color: p.mut, formatter: (v: number) => money(v, true) } },
         series: [
           { type: 'bar', data: rows.map((r) => ({ value: r.rev, itemStyle: { color: p.s1, opacity: !any || store.isSelected('state', r.c) ? 1 : 0.3 } })) },
@@ -138,7 +138,7 @@ void startPage(['bridge', 'roll', 'state', 'aov', 'pay', 'heat', 'mini', 'rbar',
         legend: { top: 0, textStyle: { color: p.mut } },
         tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, ...t.tip, valueFormatter: (v: unknown) => (typeof v === 'number' ? money(v) : '–') },
         yAxis: { type: 'category', inverse: true, data: rows.map((r) => catLabel(store.names.cat[r.c] ?? '')), ...t.axis, splitLine: { show: false } },
-        xAxis: { type: 'value', ...t.axis, axisLabel: { color: p.mut, formatter: (v: number) => money(v, true) } },
+        xAxis: { type: 'value', ...t.axis, splitNumber: 3, axisLabel: { color: p.mut, formatter: (v: number) => money(v, true) } },
         series: [series(curLabel, rows.map((r) => r.cur), p.s1), ...(store.allMonths ? [] : [series(cmp.p.prevLabel, rows.map((r) => r.prev), p.line)])],
       }, true);
     }
