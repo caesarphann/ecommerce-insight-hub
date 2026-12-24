@@ -174,9 +174,9 @@ void startPage(['bridge', 'roll', 'state', 'aov', 'pay', 'heat', 'mini', 'rbar',
       $('c-mini').innerHTML = big.map((r) => mini(name(r.c), r.v, r.c)).join('') + (rows.length > TOP ? mini('All others', rest, null) : '');
     }
 
-    // 8 and 9. First-time vs repeat revenue. `orepeat` marks every item; older data only marks an order's first item.
+    // 8 and 9. First-time vs repeat revenue. `orep` marks every item; older data only marks an order's first item.
     {
-      const flag = cols.orepeat ?? cols.repeat;
+      const flag = cols.orep ?? cols.repeat;
       const rev = [0, 1].map(() => months.map(() => 0)), ord = [0, 1].map(() => months.map(() => 0));
       store.scan(['month'], (i) => {
         const f = flag?.[i];
@@ -207,7 +207,7 @@ void startPage(['bridge', 'roll', 'state', 'aov', 'pay', 'heat', 'mini', 'rbar',
         return `<div class="k${k}"><strong>${label} revenue</strong><b>${money(now, true)}</b>${chip}<br>${int(n)} orders, ${n ? money(now / n) : '–'} each`
           + `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,40 ${pts} 100,40"/><polyline points="${pts}"/></svg></div>`;
       }).join('');
-      $('rcard-hint').textContent = `${curLabel}${store.allMonths ? '' : ` against ${cmp.p.prevLabel}`}. Lines: latest 12 months.${cols.orepeat ? '' : ' Counts the first item of each order until the data is rebuilt.'}`;
+      $('rcard-hint').textContent = `${curLabel}${store.allMonths ? '' : ` against ${cmp.p.prevLabel}`}. Lines: latest 12 months.${cols.orep ? '' : ' Counts the first item of each order until the data is rebuilt.'}`;
     }
   };
 });

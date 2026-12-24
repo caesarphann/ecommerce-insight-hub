@@ -9,10 +9,10 @@ import ChartCard from '../components/ChartCard.astro';
     <AppFrame>
       <section class="card" id="funnel-card">
         <h2 id="fun-title">Order funnel</h2>
-        <div class="fctl"><span class="flbl">Follow orders for</span><div class="measure" id="win" role="radiogroup" aria-label="Follow orders for this many days after purchase"></div></div>
-        <div class="ffilters" role="group" aria-label="Funnel filters">
+        <div class="fctl"><span class="flbl">Follow orders for</span><div class="seg" id="win" role="radiogroup" aria-label="Follow orders for this many days after purchase"></div></div>
+        <div class="fctl ffilters"><span class="flbl">Filters</span>
           <label class="fsel"><span>Month</span><select id="f-month"></select></label>
-          <span id="f-segments"></span>
+          <span class="fctl" id="f-segments"></span>
         </div>
         <p class="note" id="no-timing" hidden>This data file has no approval or shipping dates yet, so Approved and Shipped count orders that ever reached those steps. Re-run <code>python -m etl build</code> for the exact day-by-day view.</p>
         <div id="funnel" class="fun"></div>
@@ -27,14 +27,14 @@ import ChartCard from '../components/ChartCard.astro';
           <p class="note empty-inline" id="e-wtable" hidden>No orders match these filters.</p>
         </div>
         <div class="card wide">
-          <h2>Funnel by month of order (<span data-win>30</span>-day window)</h2>
+          <h2>Funnel by month of order (<span data-win>1</span>-day window)</h2>
           <p class="mut sm hint">Each row is the orders placed that month. Each cell shows the share of the orders placed that month and how far it is from the average of the months in view: green is better than usual, red is worse (for Lost and Still open, lower is better). The latest month is at the top and about 12 months show at a time: scroll for the rest. Click a row to filter.</p>
           <div class="tablewrap scroll12"><table id="mtable" class="xtbl"></table></div>
           <p class="note empty-inline" id="e-mtable" hidden>No orders match these filters.</p>
         </div>
         <ChartCard id="trend" title="Each step as a share of the step before, by month" wide hint="Approved of ordered, Shipped of approved, Delivered of shipped, for the orders placed that month. Click a point to filter by month." />
       </section>
-      <p class="mut sm">Approved and Shipped use the approval and carrier dates; Delivered, lost and open come from the order status. A delivery after the window counts as still open. Orders placed less than <span data-win>30</span> days before the data ends are left out. Product size is Small up to 3,000 cm³, Medium up to 12,000 cm³, Large above (package volume of the order's first item); payment type is the order's largest payment; instalments are the highest count on the order.</p>
+      <p class="mut sm">Approved and Shipped use the approval and carrier dates; Delivered, lost and open come from the order status. A delivery after the window counts as still open. Orders placed less than <span data-win>1</span> days before the data ends are left out. Product size is Small up to 3,000 cm³, Medium up to 12,000 cm³, Large above (package volume of the order's first item); payment type is the order's largest payment; instalments are the highest count on the order.</p>
       <section class="grid">
         <ChartCard id="lost" title="Revenue on cancelled and late orders" hint="By month of order. Cancelled includes unavailable orders." />
         <div class="card" id="card-target">

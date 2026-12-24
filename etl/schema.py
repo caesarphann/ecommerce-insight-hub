@@ -33,11 +33,11 @@ ORDER_COLS = [
     "dist",
     "olate",
     "same",
-    "orepeat",
+    "orep",
 ]
 
 # Item-level fields (`wt`, `vol`, `dist`, `olate` = the order's late flag, `same` = seller and customer in one
-# state, `orepeat` = the order's repeat flag) are on every row; those listed here are order-level.
+# state) are on every row; those listed here are order-level.
 ORDER_LEVEL = [
     "deliv",
     "late",
@@ -92,7 +92,7 @@ def schema(
             "dist": pa.Column("Int64", pa.Check.ge(0), **nullable),
             "olate": pa.Column("Int64", pa.Check.isin([0, 1]), **nullable),
             "same": pa.Column("Int64", pa.Check.isin([0, 1]), **nullable),
-            "orepeat": pa.Column("Int64", pa.Check.isin([0, 1]), **nullable),
+            "orep": pa.Column("Int64", pa.Check.isin([0, 1]), **nullable),
         },
         strict=True,
         ordered=True,

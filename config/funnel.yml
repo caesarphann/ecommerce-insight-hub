@@ -1,6 +1,6 @@
 # Order funnel (DECISIONS #22, #23, #24). An order is the "opportunity"; "closed won" = status delivered.
 # Every step counts `first` rows only. Won, lost and open are mutually exclusive and add up to all orders.
-# Default window (DECISIONS #31; 1 day since #54): every order is followed for this many days after purchase. A step counts only if it
+# 30-day view (DECISIONS #31): every order is followed for this many days after purchase. A step counts only if it
 # happened inside the window; orders placed too late for a full window are left out of the funnel and counted aside.
 window_days: 1
 steps:

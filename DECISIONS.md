@@ -291,14 +291,19 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 - Public text: internal notes, placeholder lists, footer links to the old Delivery and Products views (pages still exist by URL) and the redraw time are gone from the page; the footer links the licence.
 - Speed: dimension values are computed once, and charts off screen draw when scrolled near. In the build container a compare-mode click went from about 200 ms to under 60 ms; first draw is 90 to 200 ms.
 
-### #54 CP's first review of Milestone 6 (2026-12-24)
-- Tab order is Executive summary, Finance, Operations, Analyst Explorer (refines #50). Funnel filters sit on one row with smaller boxes and 1px larger text. The funnel follows orders for 1 day by default (was 30).
-- Open: CP wants other layouts for the Operations charts under the funnel trend and fewer bar charts.
+## 2026-12-24 PT · Tab order, funnel filters, default window
 
-### #55 Four new Finance views (CP picked from previews, 2026-12-24)
-- Price band mix is replaced by monthly revenue by category: a heat table (each month's own top 10, rest as "All others") beside one small line per big category (top 10 over the 12 months plus all others).
-- First-time vs repeat revenue: stacked monthly bars beside two scorecards. New item-level column `orepeat`; until the data is rebuilt, only each order's first item is counted (the card says so).
-- The Operations three-question layout CP picked is on hold (CP: previews first).
+### #54 Tab order, one-row funnel filters, 1-day default (CP, 2026-12-24; refines #50, #51)
+- Tab order: Executive summary, Finance, Operations, Analyst Explorer.
+- Operations funnel: month and segment filters sit on one row (smaller boxes, text one size up); they wrap below 900 px. The window toggle now uses the segmented style so the selected window is visible.
+- "Follow orders for" defaults to 1 day (`window_days` in `config/funnel.yml`, carried into `meta.json`).
+- Open: CP to pick a layout and chart types for the cards below the monthly step chart (sketches kept on CP's PC in `docs/mockups/`, not committed).
 
-### #56 Finance layout D (CP picked from four mockups, 2026-12-24)
-Three cards across: bridge, rolling revenue, first-time/repeat bars; heat table (two thirds) with stacked scorecards; state, AOV, payment; category trend lines full width. One column below 1100px.
+### #55 Finance: category distribution and first-time against repeat (CP picked, 2026-12-24; under #53)
+- "Monthly revenue distribution by category" replaces "Price band mix over time": a heat table (top 10 categories each month, the rest in Other) with share trends (top 9 overall plus Other) beside it.
+- First-time against repeat: stacked bars by month beside a donut with revenue, orders and average order value for the period.
+- New item-level column `orep` (the order's repeat flag on every item row), so revenue counts all of an order's items. Needs a data rebuild.
+- CP first wrote "#2" and "#4", which was wrongly read as the repeat set (trend panels and tiles); corrected the same day.
+
+### #56 Finance layout D (CP picked from four mockups, 2026-12-24; replaces the #55 views now live)
+Three cards across: bridge, rolling revenue, first-time/repeat bars; heat table (two thirds) with stacked scorecards (instead of the donut); state, AOV, payment; category trend lines full width (top 10 plus All others). One column below 1100px.
