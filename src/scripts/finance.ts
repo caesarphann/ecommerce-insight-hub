@@ -152,7 +152,7 @@ void startPage(['bridge', 'roll', 'state', 'aov', 'pay', 'heat', 'mini', 'rbar',
 
     // 6 and 7. Revenue by category: heat table (each month's own top 10) and one small line per big category.
     {
-      const sl = store.slices(['cat'], last12).get('cat') ?? new Map<number, Float64Array>();
+      const sl = store.slices(['cat'], [...new Set([...last12, ...curIx, ...prevIx])]).get('cat') ?? new Map<number, Float64Array>();
       const rows = [...sl].map(([c, a]) => ({ c, v: last12.map((m) => (a[m * LITE + L.rev] ?? 0) / 100) }))
         .map((r) => ({ ...r, sum: r.v.reduce((s, x) => s + x, 0) })).filter((r) => r.sum > 0).sort((a, b) => b.sum - a.sum);
       const total = last12.map((_, n) => rows.reduce((s, r) => s + (r.v[n] as number), 0));
@@ -167,15 +167,20 @@ void startPage(['bridge', 'roll', 'state', 'aov', 'pay', 'heat', 'mini', 'rbar',
         + `<tr><td>All others</td>${others.map((v, n) => `<td title="${money(v)}">${share(v, n).toFixed(0)}%</td>`).join('')}</tr></tbody></table>`;
 
       const nine = rows.slice(0, 9);
-      const panel = (label: string, ys: number[], c: number | null): string => {
+      // Figure and change follow the period in view and the compare toggle, like the tiles.
+      const inMonths = (cats: number[], ms: number[]): number => cats.reduce((s, c) => s + ms.reduce((t, m) => t + (sl.get(c)?.[m * LITE + L.rev] ?? 0), 0), 0) / 100;
+      const panel = (label: string, ys: number[], cats: number[], c: number | null): string => {
+        const now = inMonths(cats, curIx), ch = store.allMonths ? null : pctChange(now, inMonths(cats, prevIx));
+        const chip = ch === null ? '' : `<em class="${ch >= 0 ? 'good' : 'bad'}">${ch >= 0 ? '↑' : '↓'} ${Math.abs(ch).toFixed(1)}%</em>`;
         const hi = Math.max(...ys) || 1;
         const pts = ys.map((v, n) => `${((n / Math.max(1, ys.length - 1)) * 118 + 1).toFixed(1)},${(28 - (v / hi) * 26).toFixed(1)}`).join(' ');
         const attrs = c === null ? '' : ` data-c="${c}" tabindex="0"`;
-        return `<div class="mp${c !== null && store.hasFilter('cat') && !store.isSelected('cat', c) ? ' dim' : ''}"${attrs}><div><span>${label}</span><b>${money(ys[ys.length - 1] ?? 0, true)}</b></div>`
+        return `<div class="mp${c !== null && store.hasFilter('cat') && !store.isSelected('cat', c) ? ' dim' : ''}"${attrs}><span>${label}</span><div><b>${money(now, true)}</b>${chip}</div>`
           + `<svg class="spark" viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}"/></svg></div>`;
       };
       const rest = last12.map((_, n) => Math.max(0, (total[n] ?? 0) - nine.reduce((s, r) => s + (r.v[n] as number), 0)));
-      $('c-mini').innerHTML = nine.map((r) => panel(name(r.c), r.v, r.c)).join('') + panel('Other', rest, null);
+      $('c-mini').innerHTML = nine.map((r) => panel(name(r.c), r.v, [r.c], r.c)).join('') + panel('Other', rest, [...sl.keys()].filter((c) => !nine.some((r) => r.c === c)), null);
+      $('mini-hint').textContent = `The 9 biggest categories plus Other. Revenue for ${curLabel}${store.allMonths ? '' : `, with the change from ${cmp.p.prevLabel}`}. Lines: latest 12 months, each on its own scale.`;
     }
 
     // 8 and 9. First-time vs repeat revenue. `orep` marks every item; older data only marks an order's first item.

@@ -314,3 +314,7 @@ CP disliked the full-width revenue tiles. The earlier two-column share panels (9
 ### #59 CP sees a preview before a change goes live; one session edits the repo (2026-12-24)
 - What: show a mockup or screenshot first, merge only on CP's yes, and keep a single Claude session writing to this repo.
 - Why: a cloud thread and a session on CP's PC both built the Finance views and pushed different versions to `main`. Rule: end the PC session before building elsewhere, and `git fetch` before merging.
+
+### #60 Category trend panels show the % change (CP, 2026-12-24; refines #58)
+- What: each panel shows revenue for the period in view and the change against the compare period (MoM, YoY and so on), green up or red down.
+- Why: CP wanted the increase or decrease by category. Rule: same comparison logic as the KPI tiles.

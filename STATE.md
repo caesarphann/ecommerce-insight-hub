@@ -1,5 +1,5 @@
 # STATE.md: session handoff (overwrite at each milestone or handoff)
-**Last updated:** 2026-12-24 PT · Session 21: Milestone 6 and Finance polish (PRs 14 to 17, #53 to #59). All live.
+**Last updated:** 2026-12-24 PT · Session 21: Milestone 6 and Finance polish (PRs 14 to 18, #53 to #60). All live once PR 18 is merged.
 
 ## 1. Current objective
 Next session: the Operations tab, the cards below "Each step as a share of the step before, by month".
