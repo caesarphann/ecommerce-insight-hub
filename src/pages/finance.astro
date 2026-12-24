@@ -2,21 +2,20 @@
 import Base from '../layouts/Base.astro';
 import Shell from '../components/Shell.astro';
 import AppFrame from '../components/AppFrame.astro';
+import ChartCard from '../components/ChartCard.astro';
+import Filters from '../components/Filters.astro';
 ---
 <Base title="Finance · E-Commerce Insight Hub">
-  <Shell page="finance" title="Finance" lede="Revenue, order value and payments. Compare mode and filters apply to the tiles.">
+  <Shell page="finance" title="Finance" lede="What moved revenue, how it compares, and how customers pay. Click a bar to filter every chart.">
+    <Fragment slot="ctl"><Filters /></Fragment>
     <AppFrame>
-      <section class="card soon" id="soon">
-        <h2>Finance charts arrive in Milestone 6</h2>
-        <p class="mut">The tab, theme toggle, compare toggle, filters and KPI tiles above already work. Planned charts (DECISIONS #37):</p>
-        <ul>
-          <li>Revenue bridge: what moved revenue</li>
-          <li>Revenue with a 3-month rolling average</li>
-          <li>State revenue against the average</li>
-          <li>Average order value by category, against the prior month</li>
-          <li>Payment-type share over time</li>
-          <li>Price band mix</li>
-        </ul>
+      <section class="grid">
+        <ChartCard id="bridge" title="What moved revenue" hint="Volume: more or fewer items. Mix: a shift between cheaper and dearer categories. Price: average price change within categories." />
+        <ChartCard id="roll" title="Revenue with 3-month average" hint="Bars: revenue by month. Line: average of that month and the two before it." />
+        <ChartCard id="state" title="Revenue by state against the average" hint="Line: the average across states with sales in the period." />
+        <ChartCard id="aov" title="Average order value by category" hint="Top 10 categories by revenue, against the comparison period. Approximate: an order counts under its first item's category." />
+        <ChartCard id="pay" title="Payment type share over time" hint="Share of orders by the type of their largest payment." />
+        <ChartCard id="price" title="Price band mix over time" hint="Share of revenue by item price." />
       </section>
     </AppFrame>
   </Shell>

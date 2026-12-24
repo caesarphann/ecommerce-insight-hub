@@ -119,8 +119,8 @@ def make_zip(path: Path, n_orders: int = 600, seed: int = 7) -> Path:
             ],
         ),
         "olist_sellers_dataset.csv": pd.DataFrame(
-            [[sid, zips[k % len(zips)]] for k, sid in enumerate(sellers)],
-            columns=["seller_id", "seller_zip_code_prefix"],
+            [[sid, zips[k % len(zips)], states[k % len(states)]] for k, sid in enumerate(sellers)],
+            columns=["seller_id", "seller_zip_code_prefix", "seller_state"],
         ).assign(seller_city="x"),
         # Two coordinate rows per prefix (the real table has many); the prefix mean is used. The last prefix
         # is left out on purpose so some distances are missing.
