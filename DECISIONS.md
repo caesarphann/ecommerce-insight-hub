@@ -7,10 +7,7 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 - 2026-12-12 · Astro + TypeScript + ECharts, Python + pandas + pandera, Workers static assets, hub service binding, theme pill header, `previews: {}` (P1 #1, #20, #21, #26, #27).
 - Why: proven and already approved. Rule: copy the pattern; don't re-open the stack. Worker name must stay `ecommerce-insight-hub`.
 
-### #2 Row-level data file is allowed for this repo only [PENDING CP]
-- 2026-12-12 · Proposed: commit one compact `src/data/orders.json` (about 100k order-item rows, dictionary-encoded, under 3 MB gzipped, size to be measured). Amends P1's "no data in git" for this repo.
-- Why: the browser must filter rows, so aggregates cannot do click-to-cross-filter. Raw CSVs never enter git.
-- Rule: no raw files, no geolocation, no personal ids (customer and seller ids are replaced by codes).
+### #2 superseded by #13, see DECISIONS_ARCHIVE.md
 
 ### #3 Grain and metric definitions
 - 2026-12-12 · One row per order item; Revenue = item price (no payments join); freight separate; order-level measures (delivery days, late, review, funnel stage) only on the order's first item; Orders = count of first rows.
@@ -312,3 +309,8 @@ Three cards across: bridge, rolling revenue, first-time/repeat bars; heat table 
 CP disliked the full-width revenue tiles. The earlier two-column share panels (9 biggest plus Other) sit beside the heat table; the first-time/repeat scorecards move to the bottom, full width.
 
 ### #58 Category trend panels show dollars, not shares (CP, 2026-12-24; refines #57)
+- Why: CP liked the panel format and style but wanted actual values. Rule: these panels show revenue in dollars; the heat table stays in shares.
+
+### #59 CP sees a preview before a change goes live; one session edits the repo (2026-12-24)
+- What: show a mockup or screenshot first, merge only on CP's yes, and keep a single Claude session writing to this repo.
+- Why: a cloud thread and a session on CP's PC both built the Finance views and pushed different versions to `main`. Rule: end the PC session before building elsewhere, and `git fetch` before merging.
