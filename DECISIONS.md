@@ -290,3 +290,7 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 - Two new item-level columns, `olate` and `same` (sellers file now also reads `seller_state`). Until the data is rebuilt, the same-state card is hidden and late revenue counts each order's first item (the legend says so).
 - Public text: internal notes, placeholder lists, footer links to the old Delivery and Products views (pages still exist by URL) and the redraw time are gone from the page; the footer links the licence.
 - Speed: dimension values are computed once, and charts off screen draw when scrolled near. In the build container a compare-mode click went from about 200 ms to under 60 ms; first draw is 90 to 200 ms.
+
+### #54 CP's first review of Milestone 6 (2026-12-24)
+- Tab order is Executive summary, Finance, Operations, Analyst Explorer (refines #50). Funnel filters sit on one row with smaller boxes and 1px larger text. The funnel follows orders for 1 day by default (was 30).
+- Open: CP wants other layouts for the Operations charts under the funnel trend and fewer bar charts.

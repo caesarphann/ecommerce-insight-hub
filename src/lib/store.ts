@@ -76,8 +76,8 @@ export class Store {
   private stApproved = 1;
   private stShipped = 2;
   /** Active funnel window in days (one of WINDOWS); change it with setWindow. */
-  windowDays = 30;
-  private defaultWindow = 30;
+  windowDays = 1;
+  private defaultWindow = 1;
   /** "All months" mode: no month scope at all (the funnel's month picker; URL `months=all`). */
   allMonths = false;
   private add: (a: Acc, i: number) => Acc;
@@ -119,7 +119,7 @@ export class Store {
     this.openCode = lk.status.map((n) => f.open.includes(n));
     this.stApproved = Math.max(0, lk.stage.indexOf('approved'));
     this.stShipped = Math.max(0, lk.stage.indexOf('shipped'));
-    this.defaultWindow = WINDOWS.includes(data.meta.funnel?.window_days ?? 30) ? (data.meta.funnel?.window_days ?? 30) : 30;
+    this.defaultWindow = WINDOWS.includes(data.meta.funnel?.window_days ?? 1) ? (data.meta.funnel?.window_days ?? 1) : 1;
     const urlWin = Number(new URLSearchParams(location.search).get('win'));
     this.windowDays = WINDOWS.includes(urlWin) ? urlWin : this.defaultWindow;
     this.dataEnd = data.meta.data_end ?? Math.max(...(c.day as number[]));

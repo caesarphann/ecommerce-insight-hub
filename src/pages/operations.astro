@@ -10,9 +10,9 @@ import ChartCard from '../components/ChartCard.astro';
       <section class="card" id="funnel-card">
         <h2 id="fun-title">Order funnel</h2>
         <div class="fctl"><span class="flbl">Follow orders for</span><div class="measure" id="win" role="radiogroup" aria-label="Follow orders for this many days after purchase"></div></div>
-        <div class="fctl"><span class="flbl">Filters</span>
+        <div class="ffilters" role="group" aria-label="Funnel filters">
           <label class="fsel"><span>Month</span><select id="f-month"></select></label>
-          <span class="fctl" id="f-segments"></span>
+          <span id="f-segments"></span>
         </div>
         <p class="note" id="no-timing" hidden>This data file has no approval or shipping dates yet, so Approved and Shipped count orders that ever reached those steps. Re-run <code>python -m etl build</code> for the exact day-by-day view.</p>
         <div id="funnel" class="fun"></div>

@@ -350,7 +350,7 @@
     "rule": "review score 4 or 5"
    }
   ],
-  "window_days": 30
+  "window_days": 1
  },
  "attention": {
   "max_cards": 6,
