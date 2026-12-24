@@ -307,3 +307,6 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 
 ### #56 Finance layout D (CP picked from four mockups, 2026-12-24; replaces the #55 views now live)
 Three cards across: bridge, rolling revenue, first-time/repeat bars; heat table (two thirds) with stacked scorecards (instead of the donut); state, AOV, payment; category trend lines full width (top 10 plus All others). One column below 1100px.
+
+### #57 Category trend tiles swapped back for the earlier share panels (CP, 2026-12-24)
+CP disliked the full-width revenue tiles. The earlier two-column share panels (9 biggest plus Other) sit beside the heat table; the first-time/repeat scorecards move to the bottom, full width.

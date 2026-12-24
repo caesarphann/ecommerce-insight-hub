@@ -27,10 +27,14 @@ void startPage(['bridge', 'roll', 'state', 'aov', 'pay', 'heat', 'mini', 'rbar',
   const payShare = stackedShare(document.getElementById('c-pay') as HTMLElement, store, 'pay');
   const rbar = mount($('c-rbar'));
   rbar.on('click', (e) => { const i = last12[(e as { dataIndex: number }).dataIndex]; if (i !== undefined) store.toggle('month', i); });
-  for (const id of ['c-heat', 'c-mini']) $(id).addEventListener('click', (e) => {
-    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-c]');
-    if (el) store.toggle('cat', Number(el.dataset.c));
-  });
+  for (const id of ['c-heat', 'c-mini']) {
+    const pickCat = (e: Event): void => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>('[data-c]');
+      if (el) store.toggle('cat', Number(el.dataset.c));
+    };
+    $(id).addEventListener('click', pickCat);
+    $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') pickCat(e); });
+  }
   let stateRows: number[] = [], aovRows: number[] = [];
   stateChart.on('click', (p) => { const c = stateRows[(p as { dataIndex: number }).dataIndex]; if (c !== undefined) store.toggle('state', c); });
   aovChart.on('click', (p) => { const c = aovRows[(p as { dataIndex: number }).dataIndex]; if (c !== undefined) store.toggle('cat', c); });
@@ -162,16 +166,16 @@ void startPage(['bridge', 'roll', 'state', 'aov', 'pay', 'heat', 'mini', 'rbar',
           + r.v.map((v, n) => (top[n]!.has(r.c) ? cell(v, n) : '<td class="mut">·</td>')).join('') + '</tr>').join('')
         + `<tr><td>All others</td>${others.map((v, n) => `<td title="${money(v)}">${share(v, n).toFixed(0)}%</td>`).join('')}</tr></tbody></table>`;
 
-      const spark = (ys: number[]): string => {
-        const max = Math.max(...ys, 1);
-        const pts = ys.map((y, i) => `${((i / Math.max(1, ys.length - 1)) * 100).toFixed(1)},${(38 - (y / max) * 34).toFixed(1)}`).join(' ');
-        return `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,40 ${pts} 100,40"/><polyline points="${pts}"/></svg>`;
+      const nine = rows.slice(0, 9);
+      const panel = (label: string, ys: number[], c: number | null): string => {
+        const hi = Math.max(...ys) || 1;
+        const pts = ys.map((v, n) => `${((n / Math.max(1, ys.length - 1)) * 118 + 1).toFixed(1)},${(28 - (v / hi) * 26).toFixed(1)}`).join(' ');
+        const attrs = c === null ? '' : ` data-c="${c}" tabindex="0"`;
+        return `<div class="mp${c !== null && store.hasFilter('cat') && !store.isSelected('cat', c) ? ' dim' : ''}"${attrs}><div><span>${label}</span><b>${(ys[ys.length - 1] ?? 0).toFixed(1)}%</b></div>`
+          + `<svg class="spark" viewBox="0 0 120 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}"/></svg></div>`;
       };
-      const big = rows.slice(0, TOP);
-      const rest = last12.map((_, n) => rows.slice(TOP).reduce((s, r) => s + (r.v[n] as number), 0));
-      const lastN = last12.length - 1;
-      const mini = (label: string, ys: number[], c: number | null): string => `<div${c === null ? '' : ` data-c="${c}"${store.isSelected('cat', c) ? ' class="on"' : ''}`} title="${label}: ${money(ys[lastN] ?? 0)} in ${monthLabel(months[last12[lastN] as number] ?? '')}"><span>${label}</span><b>${money(ys[lastN] ?? 0, true)}</b>${spark(ys)}</div>`;
-      $('c-mini').innerHTML = big.map((r) => mini(name(r.c), r.v, r.c)).join('') + (rows.length > TOP ? mini('All others', rest, null) : '');
+      const rest = last12.map((_, n) => (total[n] ? Math.max(0, 100 - nine.reduce((s, r) => s + share(r.v[n] as number, n), 0)) : 0));
+      $('c-mini').innerHTML = nine.map((r) => panel(name(r.c), r.v.map(share), r.c)).join('') + panel('Other', rest, null);
     }
 
     // 8 and 9. First-time vs repeat revenue. `orep` marks every item; older data only marks an order's first item.
