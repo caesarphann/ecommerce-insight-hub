@@ -1,6 +1,6 @@
 {
  "dataset": "olist",
- "built": "2026-12-16",
+ "built": "2026-12-24",
  "source": "kaggle api",
  "license": "Derived from the Olist Brazilian E-Commerce public dataset, licensed CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). Adapted: aggregated to one row per order item, identifiers replaced by codes. Share-alike: redistribute only under the same licence.",
  "rows": 112279,
