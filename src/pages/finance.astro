@@ -9,32 +9,30 @@ import Filters from '../components/Filters.astro';
   <Shell page="finance" title="Finance" lede="What moved revenue, how it compares, and how customers pay. Click a bar to filter every chart.">
     <Fragment slot="ctl"><Filters /></Fragment>
     <AppFrame>
-      <section class="grid">
-        <ChartCard id="bridge" title="What moved revenue" hint="Volume: more or fewer items. Mix: a shift between cheaper and dearer categories. Price: average price change within categories." />
-        <ChartCard id="roll" title="Revenue with 3-month average" hint="Bars: revenue by month. Line: average of that month and the two before it." />
-        <ChartCard id="state" title="Revenue by state against the average" hint="Line: the average across states with sales in the period." />
-        <ChartCard id="aov" title="Average order value by category" hint="Top 10 categories by revenue, against the comparison period. Approximate: an order counts under its first item's category." />
-        <ChartCard id="pay" title="Payment type share over time" wide hint="Share of orders by the type of their largest payment." />
-        <ChartCard id="rbar" title="Revenue: first-time and repeat customers" hint="By month of order. Repeat means any order after the customer's first. Click a bar to filter by month." />
-        <div class="card" id="card-rsplit">
-          <h2>First-time against repeat in the period</h2>
-          <p class="mut sm hint">Share of revenue, with orders and average order value.</p>
-          <div id="rsplit"></div>
-          <p class="note empty-inline" id="e-rsplit" hidden>No orders match these filters.</p>
-        </div>
-      </section>
-      <section class="catrow">
-        <div class="card" id="card-heat">
+      <section class="grid fin">
+        <ChartCard id="bridge" cls="s4" title="What moved revenue" hint="Volume: more or fewer items. Mix: a shift between cheaper and dearer categories. Price: average price change within categories." />
+        <ChartCard id="roll" cls="s4" title="Revenue with 3-month average" hint="Bars: revenue by month. Line: average of that month and the two before it." />
+        <ChartCard id="rbar" cls="s4" title="First-time vs repeat revenue" hint="Revenue by month. Repeat: the customer had ordered before." />
+        <div class="card s8" id="card-heat">
           <h2>Monthly revenue distribution by category</h2>
-          <p class="mut sm hint">Share of each month's revenue, %. A blank means the category was not in that month's top 10; all others are in Other. Click a row to filter.</p>
-          <div class="tablewrap" id="catheat"></div>
-          <p class="note empty-inline" id="e-catheat" hidden>No orders match these filters.</p>
+          <p class="mut sm hint">Share of each month's revenue. A dot means the category missed that month's top 10. Click a row to filter.</p>
+          <div class="chartwrap"><div class="tablewrap" id="c-heat"></div>
+            <p class="note empty" id="e-heat" hidden>No orders match these filters.</p></div>
         </div>
-        <div class="card" id="card-multi">
-          <h2>Category share trends</h2>
-          <p class="mut sm hint">The 9 biggest categories over all months, plus Other. Each panel has its own scale; the figure is the latest month.</p>
-          <div class="multi" id="catmulti"></div>
-          <p class="note empty-inline" id="e-catmulti" hidden>No orders match these filters.</p>
+        <div class="card s4" id="card-rcard">
+          <h2>First-time and repeat scorecards</h2>
+          <p class="mut sm hint" id="rcard-hint">The period in view against the comparison period.</p>
+          <div class="chartwrap"><div class="stats" id="c-rcard"></div>
+            <p class="note empty" id="e-rcard" hidden>No orders match these filters.</p></div>
+        </div>
+        <ChartCard id="state" cls="s4" title="Revenue by state against the average" hint="Line: the average across states with sales in the period." />
+        <ChartCard id="aov" cls="s4" title="Average order value by category" hint="Top 10 categories by revenue, against the comparison period. Approximate: an order counts under its first item's category." />
+        <ChartCard id="pay" cls="s4" title="Payment type share over time" hint="Share of orders by the type of their largest payment." />
+        <div class="card s12" id="card-mini">
+          <h2>Category revenue trends</h2>
+          <p class="mut sm hint">The 10 biggest categories over these 12 months, plus all others. Each line has its own scale. Click one to filter.</p>
+          <div class="chartwrap"><div class="minis" id="c-mini"></div>
+            <p class="note empty" id="e-mini" hidden>No orders match these filters.</p></div>
         </div>
       </section>
     </AppFrame>

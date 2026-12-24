@@ -37,10 +37,3 @@ export const shipBand = (days: number): number => (days <= 0 ? 0 : days <= 2 ? d
 /** Product weight in grams, in bands (upper edges are exclusive). */
 export const WEIGHT_EDGES = [500, 1000, 2000, 5000, 10000];
 export const WEIGHT_NAMES = ['Under 0.5 kg', '0.5 to 1 kg', '1 to 2 kg', '2 to 5 kg', '5 to 10 kg', '10 kg and over'];
-
-/** One month's revenue by category: the `n` biggest codes, and the revenue of everything else. */
-export function topWithOther(revenue: Map<number, number>, n: number): { top: number[]; other: number; total: number } {
-  const ranked = [...revenue].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
-  const sum = (xs: [number, number][]): number => xs.reduce((s, [, v]) => s + v, 0);
-  return { top: ranked.slice(0, n).map(([c]) => c), other: sum(ranked.slice(n)), total: sum(ranked) };
-}

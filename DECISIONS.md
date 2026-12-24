@@ -304,3 +304,6 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 - First-time against repeat: stacked bars by month beside a donut with revenue, orders and average order value for the period.
 - New item-level column `orep` (the order's repeat flag on every item row), so revenue counts all of an order's items. Needs a data rebuild.
 - CP first wrote "#2" and "#4", which was wrongly read as the repeat set (trend panels and tiles); corrected the same day.
+
+### #56 Finance layout D (CP picked from four mockups, 2026-12-24; replaces the #55 views now live)
+Three cards across: bridge, rolling revenue, first-time/repeat bars; heat table (two thirds) with stacked scorecards (instead of the donut); state, AOV, payment; category trend lines full width (top 10 plus All others). One column below 1100px.

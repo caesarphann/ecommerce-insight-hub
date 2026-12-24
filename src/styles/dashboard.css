@@ -195,23 +195,24 @@ h1{letter-spacing:-.02em}
 @media(max-width:900px){.ffilters{flex-wrap:wrap}.ffilters .fsel{flex:1 1 130px}}
 
 
-/* Finance: first-time against repeat split, category heat table and share trends (#55) */
-.donut{display:block;width:180px;height:180px;margin:6px auto}
-.donut circle{fill:none;stroke-width:28}
-.donut text{text-anchor:middle;font-size:13px;fill:var(--mut)}.donut text.big{font-size:24px;font-weight:700;fill:var(--ink)}
-.rtbl{width:100%;border-collapse:collapse;font-size:14px}
-.rtbl th,.rtbl td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
-.rtbl tbody th{text-align:left;font-weight:400}
-.catrow{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr);gap:16px;margin-top:16px}
-.htbl{width:100%;border-collapse:separate;border-spacing:1px;font-size:11px;font-variant-numeric:tabular-nums}
-.htbl th,.htbl td{padding:4px 0;text-align:center;white-space:nowrap;border-radius:4px}
-.htbl thead th{font-size:10px;font-weight:400;color:var(--mut)}.htbl thead th.on{font-weight:700;color:var(--ink)}
-.htbl tbody th,.htbl tfoot th{text-align:right;padding-right:6px;font-weight:400;font-size:12px}
-.htbl td.deep{color:var(--acct)}.htbl td.nil{background:var(--soft)}.htbl tfoot td{color:var(--mut)}
-.htbl tbody tr{cursor:pointer}.htbl tbody tr:hover th{text-decoration:underline}
-.htbl tr.dim,.mp.dim{opacity:.4}
-.multi{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin-top:8px}
-.mp[data-cat]{cursor:pointer}
-.mp div{display:flex;justify-content:space-between;gap:6px;font-size:12px}.mp span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mp .spark{height:44px}
-@media(max-width:1000px){.catrow{grid-template-columns:1fr}}
+/* Finance: CP's layout D, three across (#56). */
+.grid.fin{grid-template-columns:repeat(12,minmax(0,1fr))}
+.fin>.s4{grid-column:span 4}.fin>.s8{grid-column:span 8}.fin>.s12{grid-column:span 12}
+@media(max-width:1100px){.grid.fin>.card{grid-column:1/-1}}
+.heat{width:100%;border-collapse:separate;border-spacing:2px;font-size:11.5px;text-align:center}
+.heat th{font-weight:600;color:var(--mut)}.heat th:first-child,.heat td:first-child{text-align:left;font-size:12px}
+.heat td{padding:3px 1px;border-radius:4px}.heat tr[data-c]{cursor:pointer}.heat tr.on td:first-child{font-weight:700;color:var(--acc)}
+.minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.minis>div{background:var(--soft);border-radius:10px;padding:6px 8px;font-size:12px;border:2px solid transparent}
+.minis>div[data-c]{cursor:pointer}.minis>div.on{border-color:var(--acc)}
+.minis span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mut)}
+.minis svg,.stats svg{display:block;width:100%;height:36px}
+.minis polyline,.stats polyline{fill:none;stroke:var(--s1);stroke-width:1.6;vector-effect:non-scaling-stroke}
+.minis polygon,.stats polygon{fill:var(--s1);opacity:.14}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.stats>div{background:var(--soft);border-radius:14px;padding:16px 14px;font-size:13px;color:var(--mut)}
+.stats strong{display:block;font-size:15px;color:var(--ink)}
+.stats b{display:block;font-size:32px;line-height:1.15;color:var(--ink);margin:8px 0 2px}
+.stats .good{color:var(--good);font-weight:600}.stats .bad{color:var(--crit);font-weight:600}
+.stats svg{height:56px;margin-top:10px}
+.stats .k1 polyline{stroke:var(--s2)}.stats .k1 polygon{fill:var(--s2)}

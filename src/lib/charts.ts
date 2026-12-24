@@ -87,7 +87,7 @@ export function stackedShare(el: HTMLElement, store: Store, key: DimKey) {
 
 // ---- shared bar-chart helper: every chart is a set of rows, each row one filter value ----
 export interface Row { code: number; label: string; value: number | null; tip: string; partial?: boolean | undefined }
-export interface BarCfg {
+export interface BarCfg { thin?: boolean;
   horizontal?: boolean; fmt?: (v: number) => string; left?: number; bottom?: number; max?: number;
   /** Optional second series drawn as a line on a right-hand axis. */
   line?: { name: string; data: (number | null)[]; fmt?: (v: number) => string; min?: number; max?: number; sameAxis?: boolean };
@@ -109,7 +109,7 @@ export function barView(el: HTMLElement, store: Store, key: DimKey) {
       const axis = { axisLine: { lineStyle: { color: p.line } }, axisLabel: { color: p.mut }, splitLine: { lineStyle: { color: p.line } } };
       const fmt = cfg.fmt ?? ((v: number) => String(v));
       const cat = { type: 'category' as const, data: rows.map((r) => r.label), ...axis, splitLine: { show: false },
-        axisLabel: { color: p.mut, rotate: cfg.rotate ?? 0, interval: 0 }, inverse: !!cfg.horizontal };
+        axisLabel: { color: p.mut, rotate: cfg.rotate ?? 0, interval: cfg.thin ? ('auto' as const) : 0 }, inverse: !!cfg.horizontal };
       const val = { type: 'value' as const, ...axis, max: cfg.max, axisLabel: { color: p.mut, formatter: (v: number) => fmt(v) } };
       const bars = {
         type: 'bar' as const, name: 'bars',
