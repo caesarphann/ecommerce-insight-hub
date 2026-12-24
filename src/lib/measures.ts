@@ -33,7 +33,3 @@ export function rolling(values: (number | null)[], n: number): (number | null)[]
 /** Whole days from approval to carrier pick-up, in bands. Negative gaps (data entry order) count as the same day. */
 export const SHIP_NAMES = ['Same day', '1 day', '2 days', '3 to 4 days', '5 to 7 days', '8+ days'];
 export const shipBand = (days: number): number => (days <= 0 ? 0 : days <= 2 ? days : days <= 4 ? 3 : days <= 7 ? 4 : 5);
-
-/** Product weight in grams, in bands (upper edges are exclusive). */
-export const WEIGHT_EDGES = [500, 1000, 2000, 5000, 10000];
-export const WEIGHT_NAMES = ['Under 0.5 kg', '0.5 to 1 kg', '1 to 2 kg', '2 to 5 kg', '5 to 10 kg', '10 kg and over'];

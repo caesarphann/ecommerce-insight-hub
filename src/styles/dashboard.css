@@ -218,3 +218,12 @@ h1{letter-spacing:-.02em}
 .stats .good{color:var(--good);font-weight:600}.stats .bad{color:var(--crit);font-weight:600}
 .stats svg{height:56px;margin-top:10px}
 .stats .k1 polyline{stroke:var(--s2)}.stats .k1 polygon{fill:var(--s2)}
+
+/* Operations: three questions, mixed card sizes (CP, #61). */
+.ops{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;margin-top:8px}
+.ops .qhead{grid-column:1/-1;font-size:20px;margin:18px 0 -4px}
+.ops .s4{grid-column:span 4}.ops .s8{grid-column:span 8}.ops .s12{grid-column:1/-1}
+.ops .chart{height:280px}.ops #c-map{height:auto}.ops .tmap{grid-auto-rows:26px}
+.ops .stats{grid-template-columns:1fr 1fr;min-height:280px}
+.ops .stats b{font-size:28px;line-height:1.1;margin:18px 0 2px;white-space:nowrap}
+@media(max-width:1000px){.ops .s4,.ops .s8{grid-column:1/-1}}

@@ -318,3 +318,8 @@ CP disliked the full-width revenue tiles. The earlier two-column share panels (9
 ### #60 Category trend panels show the % change (CP, 2026-12-24; refines #58)
 - What: each panel shows revenue for the period in view and the change against the compare period (MoM, YoY and so on), green up or red down.
 - Why: CP wanted the increase or decrease by category. Rule: same comparison logic as the KPI tiles.
+
+### #61 Operations cards: "Three questions, mixed sizes" (CP picked from three previews, 2026-12-24; refines #53)
+- What: below the funnel, cards sit under "Are we on time?", "What does lateness cost?" and "Who and where?" with mixed widths. Lines, dots, a heat strip and figures replace most bar charts.
+- Removed: delivery days by product weight (not in the picked mockup).
+- Rule: merge only after CP has seen screenshots of the built page (#59).
