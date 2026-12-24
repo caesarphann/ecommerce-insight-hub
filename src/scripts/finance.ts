@@ -79,14 +79,14 @@ void startPage(['bridge', 'roll', 'state', 'aov', 'pay', 'heat', 'mini', 'rbar',
         const bars = [{ v: b.from, base: 0, c: p.mut, d: null as number | null }, ...spans.map(([base, v, d]) => ({ v, base, c: d >= 0 ? good : crit, d })), { v: b.to, base: 0, c: p.s1, d: null }];
         const text = (i: number): string => { const x = bars[i]!; return x.d === null ? money(x.v, true) : `${x.d >= 0 ? '+' : '−'}${money(Math.abs(x.d), true)}`; };
         bridgeChart.setOption({
-          animation: false, grid: { left: 64, right: 16, top: 24, bottom: 28 },
+          animation: false, grid: { left: 70, right: 16, top: 24, bottom: 76 },
           tooltip: { trigger: 'item', ...t.tip, formatter: (a: unknown) => { const i = (a as { dataIndex: number }).dataIndex; return tipHtml(names[i] ?? '', [text(i)]); } },
-          xAxis: { type: 'category', data: names, ...t.axis, splitLine: { show: false }, axisLabel: { color: p.mut, interval: 0 } },
+          xAxis: { type: 'category', data: names, ...t.axis, splitLine: { show: false }, axisLabel: { color: p.mut, interval: 0, rotate: 30 } },
           yAxis: { type: 'value', ...t.axis, axisLabel: { color: p.mut, formatter: (v: number) => money(v, true) } },
           series: [
             { type: 'bar', stack: 'w', silent: true, itemStyle: { color: 'transparent' }, data: bars.map((x) => x.base) },
             { type: 'bar', stack: 'w', data: bars.map((x) => ({ value: x.v, itemStyle: { color: x.c } })),
-              label: { show: true, position: 'top', color: p.ink, formatter: (a: { dataIndex: number }) => text(a.dataIndex) } },
+              label: { show: true, position: 'top', color: p.ink, fontSize: 10, formatter: (a: { dataIndex: number }) => text(a.dataIndex) } },
           ],
         }, true);
       }
