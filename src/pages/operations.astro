@@ -35,9 +35,9 @@ import ChartCard from '../components/ChartCard.astro';
         <ChartCard id="trend" title="Each step as a share of the step before, by month" wide hint="Approved of ordered, Shipped of approved, Delivered of shipped, for the orders placed that month. Click a point to filter by month." />
       </section>
       <p class="mut sm">Approved and Shipped use the approval and carrier dates; Delivered, lost and open come from the order status. A delivery after the window counts as still open. Orders placed less than <span data-win>1</span> days before the data ends are left out. Product size is Small up to 3,000 cm³, Medium up to 12,000 cm³, Large above (package volume of the order's first item); payment type is the order's largest payment; instalments are the highest count on the order.</p>
-      <section class="grid">
-        <ChartCard id="lost" title="Revenue on cancelled and late orders" hint="By month of order. Cancelled includes unavailable orders." />
-        <div class="card" id="card-target">
+      <section class="ops">
+        <h2 class="qhead">Are we on time?</h2>
+        <div class="card s8" id="card-target">
           <h2>Late delivery rate against a target</h2>
           <div class="fctl">
             <label class="fsel"><span>Target</span><select id="t-mode">
@@ -47,19 +47,26 @@ import ChartCard from '../components/ChartCard.astro';
             <label class="fsel" id="t-fixed"><span>Target %</span><input id="t-value" type="number" min="0" max="100" step="0.5" value="5"></label>
             <span class="mut sm" id="t-note" role="status"></span>
           </div>
-          <div class="chartwrap"><div class="chart short" id="c-target" role="img" aria-label="Late delivery rate by month against a target"></div>
+          <div class="chartwrap"><div class="chart" id="c-target" role="img" aria-label="Late delivery rate by month against a target"></div>
             <p class="note empty" id="e-target" hidden>No orders match these filters.</p></div>
         </div>
-        <ChartCard id="distd" title="Delivery days by distance" hint="Average days from purchase to delivery. Distance from seller to customer is approximate." />
-        <ChartCard id="ship" title="Time from approval to shipping" hint="Orders by whole days between payment approval and carrier pick-up." />
-        <ChartCard id="lsell" title="Late rate by seller" hint="Named sellers with at least 20 delivered orders in view." />
-        <ChartCard id="cancel" title="Cancel rate by category" hint="12 highest among categories with at least 30 orders in view." />
-        <ChartCard id="review" title="Review score by delivery lateness" hint="Average review by how far the order landed from the promised date." />
-        <ChartCard id="lwday" title="Late rate by weekday of order" />
-        <ChartCard id="weight" title="Delivery days by product weight" hint="Weight of the order's first item." />
-        <ChartCard id="back" title="Returning-customer share by month" hint="Orders from a customer who had ordered before." />
-        <div id="same-card" hidden><ChartCard id="same" title="Same-state against cross-state delivery" hint="Bars: average delivery days. Line: late rate." /></div>
-        <ChartCard id="map" title="Where revenue comes from (by state)" hint="Each tile is a state, placed roughly where it sits on the map. Darker = more revenue. Follows the period set by the compare toggle." />
+        <div class="card s4" id="card-same">
+          <h2>Same state or cross-state</h2>
+          <p class="mut sm hint">Seller and customer in one state, or not.</p>
+          <div class="chartwrap"><div class="stats" id="c-same"></div>
+            <p class="note empty" id="e-same" hidden>No orders match these filters.</p></div>
+        </div>
+        <ChartCard id="distd" cls="s4" title="Delivery days by distance" hint="Average days from purchase to delivery. Distance is approximate." />
+        <ChartCard id="ship" cls="s4" title="Orders shipped within N days" hint="Share of orders picked up by the carrier within N days of payment approval." />
+        <ChartCard id="lwday" cls="s4" title="Late rate by weekday of order" hint="Stronger colour = more late. Click a day to filter." />
+        <h2 class="qhead">What does lateness cost?</h2>
+        <ChartCard id="lost" cls="s8" title="Revenue on late and cancelled orders" hint="By month of order. Cancelled includes unavailable orders." />
+        <ChartCard id="review" cls="s4" title="Review score as orders run late" hint="Average review by how far the order landed from the promised date." />
+        <h2 class="qhead">Who and where?</h2>
+        <ChartCard id="lsell" cls="s4" title="Sellers: orders against late rate" hint="Named sellers with at least 20 delivered orders in view." />
+        <ChartCard id="cancel" cls="s4" title="Cancel rate by category" hint="12 highest among categories with at least 30 orders in view." />
+        <ChartCard id="map" cls="s4" title="Revenue by state" hint="Stronger colour = more revenue. Click a state to filter." />
+        <ChartCard id="back" cls="s12" title="Returning-customer share by month" hint="Orders from a customer who had ordered before." />
       </section>
     </AppFrame>
   </Shell>

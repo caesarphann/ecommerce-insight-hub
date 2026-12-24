@@ -92,6 +92,8 @@ export interface BarCfg { thin?: boolean;
   /** Optional second series drawn as a line on a right-hand axis. */
   line?: { name: string; data: (number | null)[]; fmt?: (v: number) => string; min?: number; max?: number; sameAxis?: boolean };
   rotate?: number;
+  /** Draw the rows as a line with a soft area instead of bars (ordered bands and months), in colour s1 or s2. */
+  asLine?: boolean; warm?: boolean; labels?: boolean;
 }
 const fade = (sel: boolean, any: boolean): number => (!any || sel ? 1 : 0.3);
 
@@ -117,7 +119,13 @@ export function barView(el: HTMLElement, store: Store, key: DimKey) {
           color: p.s1, opacity: fade(store.inScope(key, r.code), any) * (r.partial ? 0.55 : 1),
           borderColor: p.s1, borderType: r.partial ? ('dashed' as const) : ('solid' as const), borderWidth: r.partial ? 1 : 0 } })),
       };
-      const series: unknown[] = [bars];
+      const color = cfg.warm ? p.s2 : p.s1;
+      const points = {
+        type: 'line' as const, name: 'bars', symbol: 'circle', symbolSize: 9, lineStyle: { color, width: 2.5 }, itemStyle: { color }, areaStyle: { color, opacity: 0.1 },
+        label: { show: !!cfg.labels, position: 'top' as const, color: p.ink, formatter: (a: { value: number }) => fmt(a.value) },
+        data: rows.map((r) => ({ value: r.value, itemStyle: { color, opacity: fade(store.inScope(key, r.code), any) } })),
+      };
+      const series: unknown[] = [cfg.asLine ? points : bars];
       const yAxis: unknown[] = cfg.horizontal ? [] : [val];
       if (cfg.line) {
         series.push({ type: 'line', name: cfg.line.name, yAxisIndex: cfg.line.sameAxis ? 0 : 1, data: cfg.line.data, symbol: 'circle', symbolSize: 6,

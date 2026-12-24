@@ -5,7 +5,7 @@ import { funnelView } from '../lib/funnelview';
 import { stateMap } from '../lib/statemap';
 import { opsCharts } from './opscharts';
 
-void startPage(['trend', 'map', 'lost', 'target', 'distd', 'ship', 'lsell', 'cancel', 'review', 'lwday', 'weight', 'back', 'same'], (store) => {
+void startPage(['trend', 'map', 'lost', 'target', 'distd', 'ship', 'lsell', 'cancel', 'review', 'lwday', 'back', 'same'], (store) => {
   const tiles = makeTiles(store, ['late_rate', 'deliv_days', 'review_score', 'lost_rate']);
   const funnel = funnelView(store);
   const map = stateMap(store, $('c-map'));
