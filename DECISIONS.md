@@ -249,9 +249,7 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 
 ## 2026-12-16 PT · Session 19: Operations layout tweak and publish planning
 
-### #48 State map sits above the "More Operations charts" placeholder (CP, 2026-12-16; refines #47)
-- CP (screenshot): on Operations, swap the two cards so "Where revenue comes from (by state)" comes before the "More Operations charts arrive in Milestone 6" card. Done in `src/pages/operations.astro` (move only, no logic change). The placeholder is now the last card, which is where new Milestone 6 charts will land.
-- Publish plan: proposed to CP, not yet approved (see the thread). No data committed, hub untouched.
+### #48 superseded by #61, see DECISIONS_ARCHIVE.md
 
 ### #49 Publish plan approved (CP, 2026-12-15 PT)
 - CP said yes to: commit `orders.json`, `meta.json`, `insights.json` (public project, #36; licence line in README, credit to Olist with the dataset URL); keep noindex and robots.txt; hide the Finance tab until built; point the hub card at the dashboard (hub repo, separate PR).
@@ -296,11 +294,7 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 - "Follow orders for" defaults to 1 day (`window_days` in `config/funnel.yml`, carried into `meta.json`).
 - Open: CP to pick a layout and chart types for the cards below the monthly step chart (sketches kept on CP's PC in `docs/mockups/`, not committed).
 
-### #55 Finance: category distribution and first-time against repeat (CP picked, 2026-12-24; under #53)
-- "Monthly revenue distribution by category" replaces "Price band mix over time": a heat table (top 10 categories each month, the rest in Other) with share trends (top 9 overall plus Other) beside it.
-- First-time against repeat: stacked bars by month beside a donut with revenue, orders and average order value for the period.
-- New item-level column `orep` (the order's repeat flag on every item row), so revenue counts all of an order's items. Needs a data rebuild.
-- CP first wrote "#2" and "#4", which was wrongly read as the repeat set (trend panels and tiles); corrected the same day.
+### #55 superseded by #56, see DECISIONS_ARCHIVE.md
 
 ### #56 Finance layout D (CP picked from four mockups, 2026-12-24; replaces the #55 views now live)
 Three cards across: bridge, rolling revenue, first-time/repeat bars; heat table (two thirds) with stacked scorecards (instead of the donut); state, AOV, payment; category trend lines full width (top 10 plus All others). One column below 1100px.
@@ -323,3 +317,9 @@ CP disliked the full-width revenue tiles. The earlier two-column share panels (9
 - What: below the funnel, cards sit under "Are we on time?", "What does lateness cost?" and "Who and where?" with mixed widths. Lines, dots, a heat strip and figures replace most bar charts.
 - Removed: delivery days by product weight (not in the picked mockup).
 - Rule: merge only after CP has seen screenshots of the built page (#59).
+
+## 2026-12-24 PT · Session 22: Operations tab layout
+
+### #62 CP confirms the live tab and the open definitions (2026-12-24)
+- What: the new Operations tab and the hub card work on the live site. Compare definitions (#40), default last full month (#42) and band edges (#51, #52) are accepted as built.
+- Why: CP answered each open item. Rule: these are settled; do not ask again.
