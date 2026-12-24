@@ -33,6 +33,7 @@ ORDER_COLS = [
     "dist",
     "olate",
     "same",
+    "orep",
 ]
 
 # Item-level fields (`wt`, `vol`, `dist`, `olate` = the order's late flag, `same` = seller and customer in one
@@ -91,6 +92,7 @@ def schema(
             "dist": pa.Column("Int64", pa.Check.ge(0), **nullable),
             "olate": pa.Column("Int64", pa.Check.isin([0, 1]), **nullable),
             "same": pa.Column("Int64", pa.Check.isin([0, 1]), **nullable),
+            "orep": pa.Column("Int64", pa.Check.isin([0, 1]), **nullable),
         },
         strict=True,
         ordered=True,

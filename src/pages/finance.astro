@@ -14,8 +14,28 @@ import Filters from '../components/Filters.astro';
         <ChartCard id="roll" title="Revenue with 3-month average" hint="Bars: revenue by month. Line: average of that month and the two before it." />
         <ChartCard id="state" title="Revenue by state against the average" hint="Line: the average across states with sales in the period." />
         <ChartCard id="aov" title="Average order value by category" hint="Top 10 categories by revenue, against the comparison period. Approximate: an order counts under its first item's category." />
-        <ChartCard id="pay" title="Payment type share over time" hint="Share of orders by the type of their largest payment." />
-        <ChartCard id="price" title="Price band mix over time" hint="Share of revenue by item price." />
+        <ChartCard id="pay" title="Payment type share over time" wide hint="Share of orders by the type of their largest payment." />
+        <ChartCard id="rbar" title="Revenue: first-time and repeat customers" hint="By month of order. Repeat means any order after the customer's first. Click a bar to filter by month." />
+        <div class="card" id="card-rsplit">
+          <h2>First-time against repeat in the period</h2>
+          <p class="mut sm hint">Share of revenue, with orders and average order value.</p>
+          <div id="rsplit"></div>
+          <p class="note empty-inline" id="e-rsplit" hidden>No orders match these filters.</p>
+        </div>
+      </section>
+      <section class="catrow">
+        <div class="card" id="card-heat">
+          <h2>Monthly revenue distribution by category</h2>
+          <p class="mut sm hint">Share of each month's revenue, %. A blank means the category was not in that month's top 10; all others are in Other. Click a row to filter.</p>
+          <div class="tablewrap" id="catheat"></div>
+          <p class="note empty-inline" id="e-catheat" hidden>No orders match these filters.</p>
+        </div>
+        <div class="card" id="card-multi">
+          <h2>Category share trends</h2>
+          <p class="mut sm hint">The 9 biggest categories over all months, plus Other. Each panel has its own scale; the figure is the latest month.</p>
+          <div class="multi" id="catmulti"></div>
+          <p class="note empty-inline" id="e-catmulti" hidden>No orders match these filters.</p>
+        </div>
       </section>
     </AppFrame>
   </Shell>

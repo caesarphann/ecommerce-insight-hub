@@ -290,3 +290,17 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 - Two new item-level columns, `olate` and `same` (sellers file now also reads `seller_state`). Until the data is rebuilt, the same-state card is hidden and late revenue counts each order's first item (the legend says so).
 - Public text: internal notes, placeholder lists, footer links to the old Delivery and Products views (pages still exist by URL) and the redraw time are gone from the page; the footer links the licence.
 - Speed: dimension values are computed once, and charts off screen draw when scrolled near. In the build container a compare-mode click went from about 200 ms to under 60 ms; first draw is 90 to 200 ms.
+
+## 2026-12-24 PT · Tab order, funnel filters, default window
+
+### #54 Tab order, one-row funnel filters, 1-day default (CP, 2026-12-24; refines #50, #51)
+- Tab order: Executive summary, Finance, Operations, Analyst Explorer.
+- Operations funnel: month and segment filters sit on one row (smaller boxes, text one size up); they wrap below 900 px. The window toggle now uses the segmented style so the selected window is visible.
+- "Follow orders for" defaults to 1 day (`window_days` in `config/funnel.yml`, carried into `meta.json`).
+- Open: CP to pick a layout and chart types for the cards below the monthly step chart (sketches kept on CP's PC in `docs/mockups/`, not committed).
+
+### #55 Finance: category distribution and first-time against repeat (CP picked, 2026-12-24; under #53)
+- "Monthly revenue distribution by category" replaces "Price band mix over time": a heat table (top 10 categories each month, the rest in Other) with share trends (top 9 overall plus Other) beside it.
+- First-time against repeat: stacked bars by month beside a donut with revenue, orders and average order value for the period.
+- New item-level column `orep` (the order's repeat flag on every item row), so revenue counts all of an order's items. Needs a data rebuild.
+- CP first wrote "#2" and "#4", which was wrongly read as the repeat set (trend panels and tiles); corrected the same day.

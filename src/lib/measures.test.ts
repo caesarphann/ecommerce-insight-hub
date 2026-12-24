@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { revenueBridge, rolling, shipBand } from './measures.ts';
+import { revenueBridge, rolling, shipBand, topWithOther } from './measures.ts';
 
 test('revenue bridge parts add up to the change', () => {
   const prev = new Map([[0, { items: 10, rev: 1000 }], [1, { items: 10, rev: 3000 }]]);
@@ -21,4 +21,9 @@ test('rolling average waits for a full window', () => {
 
 test('approval-to-ship bands', () => {
   assert.deepEqual([-1, 0, 1, 2, 3, 4, 5, 7, 8].map(shipBand), [0, 0, 1, 2, 3, 3, 4, 4, 5]);
+});
+
+test('topWithOther keeps the biggest n and sums the rest', () => {
+  const r = topWithOther(new Map([[1, 10], [2, 50], [3, 30], [4, 10], [5, 0]]), 2);
+  assert.deepEqual(r, { top: [2, 3], other: 20, total: 100 });
 });
