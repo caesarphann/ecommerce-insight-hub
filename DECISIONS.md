@@ -294,3 +294,8 @@ Rules: same as Project 1 and the hub. Each entry is **date · decision · why ·
 ### #54 CP's first review of Milestone 6 (2026-12-24)
 - Tab order is Executive summary, Finance, Operations, Analyst Explorer (refines #50). Funnel filters sit on one row with smaller boxes and 1px larger text. The funnel follows orders for 1 day by default (was 30).
 - Open: CP wants other layouts for the Operations charts under the funnel trend and fewer bar charts.
+
+### #55 Four new Finance views (CP picked from previews, 2026-12-24)
+- Price band mix is replaced by monthly revenue by category: a heat table (each month's own top 10, rest as "All others") beside one small line per big category (top 10 over the 12 months plus all others).
+- First-time vs repeat revenue: stacked monthly bars beside two scorecards. New item-level column `orepeat`; until the data is rebuilt, only each order's first item is counted (the card says so).
+- The Operations three-question layout CP picked is on hold (CP: previews first).

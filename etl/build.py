@@ -183,6 +183,7 @@ def transform(frames: dict[str, pd.DataFrame], cfg: dict[str, Any]) -> tuple[pd.
     from_state = df["seller_id"].map(seller_state)
     df["same"] = (from_state == df["customer_state"]).astype("Int64").where(from_state.notna(), pd.NA)
     df["olate"] = df["late"].astype("Int64")
+    df["orepeat"] = df["repeat"].astype("Int64")
     for c in ("deliv", "late", "review", "stage", "repeat", "appr", "ship", *ORDER_LEVEL_NEW):
         df[c] = df[c].where(df["first"] == 1, pd.NA).astype("Int64")
 

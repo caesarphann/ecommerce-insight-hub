@@ -41,6 +41,7 @@ COLUMNS = [
     "seller_distance_km",
     "order_was_late",
     "same_state_as_seller",
+    "order_from_repeat_customer",
 ]
 
 
@@ -81,6 +82,7 @@ def to_frame(src: Path) -> pd.DataFrame:
         ("seller_distance_km", "dist"),
         ("order_was_late", "olate"),
         ("same_state_as_seller", "same"),
+        ("order_from_repeat_customer", "orepeat"),
     ]:
         out[name] = df[col].astype("Int64") if col in df else pd.NA
     out["payment_type"] = (

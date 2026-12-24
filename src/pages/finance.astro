@@ -14,8 +14,30 @@ import Filters from '../components/Filters.astro';
         <ChartCard id="roll" title="Revenue with 3-month average" hint="Bars: revenue by month. Line: average of that month and the two before it." />
         <ChartCard id="state" title="Revenue by state against the average" hint="Line: the average across states with sales in the period." />
         <ChartCard id="aov" title="Average order value by category" hint="Top 10 categories by revenue, against the comparison period. Approximate: an order counts under its first item's category." />
-        <ChartCard id="pay" title="Payment type share over time" hint="Share of orders by the type of their largest payment." />
-        <ChartCard id="price" title="Price band mix over time" hint="Share of revenue by item price." />
+        <ChartCard id="pay" wide title="Payment type share over time" hint="Share of orders by the type of their largest payment." />
+        <div class="pair">
+          <div class="card" id="card-heat">
+            <h2>Monthly revenue distribution by category</h2>
+            <p class="mut sm hint">Share of each month's revenue. A dot means the category missed that month's top 10. Click a row to filter.</p>
+            <div class="chartwrap"><div class="tablewrap" id="c-heat"></div>
+              <p class="note empty" id="e-heat" hidden>No orders match these filters.</p></div>
+          </div>
+          <div class="card" id="card-mini">
+            <h2>Category revenue trends</h2>
+            <p class="mut sm hint">The 10 biggest categories over these 12 months, plus all others. Each line has its own scale. Click one to filter.</p>
+            <div class="chartwrap"><div class="minis" id="c-mini"></div>
+              <p class="note empty" id="e-mini" hidden>No orders match these filters.</p></div>
+          </div>
+        </div>
+        <div class="pair">
+          <ChartCard id="rbar" title="First-time vs repeat revenue" hint="Revenue by month. Repeat: the customer had ordered before." />
+          <div class="card" id="card-rcard">
+            <h2>First-time and repeat scorecards</h2>
+            <p class="mut sm hint" id="rcard-hint">The period in view against the comparison period.</p>
+            <div class="chartwrap"><div class="stats" id="c-rcard"></div>
+              <p class="note empty" id="e-rcard" hidden>No orders match these filters.</p></div>
+          </div>
+        </div>
       </section>
     </AppFrame>
   </Shell>

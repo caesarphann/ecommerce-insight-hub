@@ -1,19 +1,21 @@
 // Finance tab (Milestone 6, DECISIONS #53): KPI tiles and six charts, all read from the cross-filter store.
 import { catLabel, int, money, monthLabel, tipHtml } from '../lib/format';
 import { barView, css, mount, palette, stackedShare, theme, type Row } from '../lib/charts';
-import { startPage } from '../lib/page';
 import { makeTiles } from '../lib/tiles';
 import { dropdowns } from '../lib/dropdowns';
 import { L, LITE, type Store } from '../lib/store';
 import { compared } from '../lib/compare';
 import { revenueBridge, rolling, type Mix } from '../lib/measures';
+import { pctChange } from '../lib/bands';
+import { $, startPage } from '../lib/page';
 
 const TOP = 10;
 
-void startPage(['bridge', 'roll', 'state', 'aov', 'pay', 'price'], (store: Store) => {
+void startPage(['bridge', 'roll', 'state', 'aov', 'pay', 'heat', 'mini', 'rbar', 'rcard'], (store: Store) => {
   const { meta, cols } = store.data;
   const months = meta.months.months;
   const full = months.map((_, i) => i).filter((i) => !meta.months.partial[i]);
+  const last12 = full.slice(-12);
   const short = (i: number): string => { const ym = months[i] ?? ''; return `${monthLabel(ym).slice(0, 3)} ${ym.slice(2, 4)}`; };
   const tiles = makeTiles(store, ['revenue', 'orders', 'aov', 'freight_share']);
   const syncDropdowns = dropdowns(store);
@@ -23,7 +25,12 @@ void startPage(['bridge', 'roll', 'state', 'aov', 'pay', 'price'], (store: Store
   const stateChart = mount(document.getElementById('c-state') as HTMLElement);
   const aovChart = mount(document.getElementById('c-aov') as HTMLElement);
   const payShare = stackedShare(document.getElementById('c-pay') as HTMLElement, store, 'pay');
-  const priceShare = stackedShare(document.getElementById('c-price') as HTMLElement, store, 'pband');
+  const rbar = mount($('c-rbar'));
+  rbar.on('click', (e) => { const i = last12[(e as { dataIndex: number }).dataIndex]; if (i !== undefined) store.toggle('month', i); });
+  for (const id of ['c-heat', 'c-mini']) $(id).addEventListener('click', (e) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-c]');
+    if (el) store.toggle('cat', Number(el.dataset.c));
+  });
   let stateRows: number[] = [], aovRows: number[] = [];
   stateChart.on('click', (p) => { const c = stateRows[(p as { dataIndex: number }).dataIndex]; if (c !== undefined) store.toggle('state', c); });
   aovChart.on('click', (p) => { const c = aovRows[(p as { dataIndex: number }).dataIndex]; if (c !== undefined) store.toggle('cat', c); });
@@ -136,8 +143,71 @@ void startPage(['bridge', 'roll', 'state', 'aov', 'pay', 'price'], (store: Store
       }, true);
     }
 
-    // 5 and 6. Payment type share (orders) and price band share (revenue) by month.
+    // 5. Payment type share (orders) by month.
     payShare(full, short, (i) => (cols.first[i] === 1 && cols.pay?.[i] != null ? [cols.pay[i] as number, 1] : null), (v) => `${int(v)} orders`, (n) => catLabel(n));
-    priceShare(full, short, (i) => [store.valueOf('pband', i), (cols.price[i] as number) / 100], (v) => money(v), (n) => n);
+
+    // 6 and 7. Revenue by category: heat table (each month's own top 10) and one small line per big category.
+    {
+      const sl = store.slices(['cat'], last12).get('cat') ?? new Map<number, Float64Array>();
+      const rows = [...sl].map(([c, a]) => ({ c, v: last12.map((m) => (a[m * LITE + L.rev] ?? 0) / 100) }))
+        .map((r) => ({ ...r, sum: r.v.reduce((s, x) => s + x, 0) })).filter((r) => r.sum > 0).sort((a, b) => b.sum - a.sum);
+      const total = last12.map((_, n) => rows.reduce((s, r) => s + (r.v[n] as number), 0));
+      const top = last12.map((_, n) => new Set([...rows].filter((r) => (r.v[n] as number) > 0).sort((a, b) => (b.v[n] as number) - (a.v[n] as number)).slice(0, TOP).map((r) => r.c)));
+      const others = last12.map((_, n) => rows.filter((r) => !top[n]!.has(r.c)).reduce((s, r) => s + (r.v[n] as number), 0));
+      const name = (c: number): string => catLabel(store.names.cat[c] ?? '');
+      const share = (v: number, n: number): number => ((v / (total[n] || 1)) * 100);
+      const cell = (v: number, n: number): string => `<td title="${money(v)}" style="background:color-mix(in srgb,var(--acc) ${Math.round(6 + Math.min(12, share(v, n)) * 3.5)}%,transparent)">${share(v, n).toFixed(0)}%</td>`;
+      $('c-heat').innerHTML = `<table class="heat"><thead><tr><th>Category</th>${last12.map((i) => `<th>${short(i).replace(' ', '<br>')}</th>`).join('')}</tr></thead><tbody>`
+        + rows.filter((r) => top.some((t) => t.has(r.c))).map((r) => `<tr data-c="${r.c}"${store.isSelected('cat', r.c) ? ' class="on"' : ''}><td>${name(r.c)}</td>`
+          + r.v.map((v, n) => (top[n]!.has(r.c) ? cell(v, n) : '<td class="mut">·</td>')).join('') + '</tr>').join('')
+        + `<tr><td>All others</td>${others.map((v, n) => `<td title="${money(v)}">${share(v, n).toFixed(0)}%</td>`).join('')}</tr></tbody></table>`;
+
+      const spark = (ys: number[]): string => {
+        const max = Math.max(...ys, 1);
+        const pts = ys.map((y, i) => `${((i / Math.max(1, ys.length - 1)) * 100).toFixed(1)},${(38 - (y / max) * 34).toFixed(1)}`).join(' ');
+        return `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,40 ${pts} 100,40"/><polyline points="${pts}"/></svg>`;
+      };
+      const big = rows.slice(0, TOP);
+      const rest = last12.map((_, n) => rows.slice(TOP).reduce((s, r) => s + (r.v[n] as number), 0));
+      const lastN = last12.length - 1;
+      const mini = (label: string, ys: number[], c: number | null): string => `<div${c === null ? '' : ` data-c="${c}"${store.isSelected('cat', c) ? ' class="on"' : ''}`} title="${label}: ${money(ys[lastN] ?? 0)} in ${monthLabel(months[last12[lastN] as number] ?? '')}"><span>${label}</span><b>${money(ys[lastN] ?? 0, true)}</b>${spark(ys)}</div>`;
+      $('c-mini').innerHTML = big.map((r) => mini(name(r.c), r.v, r.c)).join('') + (rows.length > TOP ? mini('All others', rest, null) : '');
+    }
+
+    // 8 and 9. First-time vs repeat revenue. `orepeat` marks every item; older data only marks an order's first item.
+    {
+      const flag = cols.orepeat ?? cols.repeat;
+      const rev = [0, 1].map(() => months.map(() => 0)), ord = [0, 1].map(() => months.map(() => 0));
+      store.scan(['month'], (i) => {
+        const f = flag?.[i];
+        if (f == null) return;
+        const m = store.monthIdx[i] as number;
+        (rev[f]![m] as number) += (cols.price[i] as number) / 100;
+        if (cols.first[i] === 1) (ord[f]![m] as number) += 1;
+      });
+      const scope = store.monthScope();
+      const series = (label: string, k: number, color: string) => ({ type: 'bar', name: label, stack: 'r', itemStyle: { color },
+        data: last12.map((m) => ({ value: Math.round(rev[k]![m] as number), itemStyle: { opacity: !scope.size || scope.has(m) ? 1 : 0.35 } })) });
+      rbar.setOption({
+        animation: false, grid: { left: 60, right: 16, top: 32, bottom: 52 },
+        legend: { top: 0, textStyle: { color: p.mut } },
+        tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, ...t.tip, valueFormatter: (v: unknown) => money(v as number) },
+        xAxis: { type: 'category', data: last12.map(short), ...t.axis, splitLine: { show: false }, axisLabel: { color: p.mut, rotate: 45 } },
+        yAxis: { type: 'value', ...t.axis, axisLabel: { color: p.mut, formatter: (v: number) => money(v, true) } },
+        series: [series('First-time', 0, p.s1), series('Repeat', 1, p.s2)],
+      }, true);
+
+      const sum = (a: number[], ms: number[]): number => ms.reduce((s, m) => s + (a[m] ?? 0), 0);
+      $('c-rcard').innerHTML = (['First-time', 'Repeat'] as const).map((label, k) => {
+        const now = sum(rev[k]!, curIx), before = store.allMonths ? 0 : sum(rev[k]!, prevIx), n = sum(ord[k]!, curIx);
+        const ch = pctChange(now, before);
+        const chip = ch === null ? 'No earlier period' : `<span class="${ch >= 0 ? 'good' : 'bad'}">${ch >= 0 ? '↑' : '↓'} ${Math.abs(ch).toFixed(1)}%</span> vs ${cmp.p.prevLabel}`;
+        const ys = last12.map((m) => rev[k]![m] as number), max = Math.max(...ys, 1);
+        const pts = ys.map((y, i) => `${((i / Math.max(1, ys.length - 1)) * 100).toFixed(1)},${(38 - (y / max) * 34).toFixed(1)}`).join(' ');
+        return `<div class="k${k}"><strong>${label} revenue</strong><b>${money(now, true)}</b>${chip}<br>${int(n)} orders, ${n ? money(now / n) : '–'} each`
+          + `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,40 ${pts} 100,40"/><polyline points="${pts}"/></svg></div>`;
+      }).join('');
+      $('rcard-hint').textContent = `${curLabel}${store.allMonths ? '' : ` against ${cmp.p.prevLabel}`}. Lines: latest 12 months.${cols.orepeat ? '' : ' Counts the first item of each order until the data is rebuilt.'}`;
+    }
   };
 });

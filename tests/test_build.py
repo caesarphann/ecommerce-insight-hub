@@ -141,6 +141,7 @@ def test_build_outputs_and_no_ids(built, tmp_path):
         "dist",
         "olate",
         "same",
+        "orepeat",
     }
     blob = (tmp_path / "orders.json").read_text() + (tmp_path / "meta.json").read_text()
     for needle in ("o1", '"c1"', '"u1"', "s001", "p1", "geolocation", "01000"):
@@ -321,6 +322,8 @@ def test_late_flag_and_same_state_on_every_row(built):
     out = built[2]
     first = out[out["first"] == 1]
     assert first["olate"].equals(first["late"])
+    assert first["orepeat"].equals(first["repeat"])
+    assert out.loc[out["first"] == 0, "orepeat"].notna().all()
     others = out[out["first"] == 0]
     assert others["olate"].notna().any()  # later items of a delivered order carry the flag too
     assert set(out["same"].dropna().unique()) == {0, 1}
