@@ -330,3 +330,6 @@ CP disliked the full-width revenue tiles. The earlier two-column share panels (9
 - What: each card links to Finance or Operations with the same month, filters and comparison, outlines the chart and marks the named state, category or seller. New: late rate by state and delivery days/review by month (Operations), category change table (Finance).
 - Changed: the late-rate card names the state that added the most late orders, not the biggest rate jump (Aug 2018: SP, about 168 extra; before it named MS, 10 of 35).
 - Why: CP wants stakeholders to verify each highlight; the Analyst Explorer stays for root cause. Rule: a new card type needs a `link` to a chart showing its numbers; merge only after CP sees screenshots (#59).
+
+### #64 CP confirms the highlight links on the live site (2026-12-26; #63)
+- What: the card click-through works live. Why: CP checked it after the deploy. Rule: #63 is settled.
