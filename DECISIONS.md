@@ -323,3 +323,10 @@ CP disliked the full-width revenue tiles. The earlier two-column share panels (9
 ### #62 CP confirms the live tab and the open definitions (2026-12-24)
 - What: the new Operations tab and the hub card work on the live site. Compare definitions (#40), default last full month (#42) and band edges (#51, #52) are accepted as built.
 - Why: CP answered each open item. Rule: these are settled; do not ask again.
+
+## 2026-12-26 · Data skills
+
+### #63 Add validate-data, explore-data and statistical-analysis skills
+- 2026-12-26 · Copied from Anthropic's Data plugin into `.claude/skills/`. `validate-data` before sharing numbers or insights, `explore-data` for a new dataset, `statistical-analysis` to judge whether a change is real or noise. `build-dashboard` was not added.
+- Why: CP asked for them; they check the work without changing the stack.
+- Rule: the skills advise only. This repo's rules win (config-driven metrics, rule-based insights, approved dependencies only).
