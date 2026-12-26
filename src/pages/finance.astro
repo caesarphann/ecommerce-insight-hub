@@ -28,6 +28,12 @@ import Filters from '../components/Filters.astro';
         <ChartCard id="state" cls="s4" title="Revenue by state against the average" hint="Line: the average across states with sales in the period." />
         <ChartCard id="aov" cls="s4" title="Average order value by category" hint="Top 10 categories by revenue, against the comparison period. Approximate: an order counts under its first item's category." />
         <ChartCard id="pay" cls="s4" title="Payment type share over time" hint="Share of orders by the type of their largest payment." />
+        <div class="card s12" id="card-cchg">
+          <h2>Category change: revenue, orders and order value</h2>
+          <p class="mut sm hint" id="cchg-hint">The period in view against the comparison period. Click a row to filter.</p>
+          <div class="chartwrap"><div class="tablewrap" id="c-cchg"></div>
+            <p class="note empty" id="e-cchg" hidden>No orders match these filters.</p></div>
+        </div>
         <div class="card s12" id="card-rcard">
           <h2>First-time and repeat scorecards</h2>
           <p class="mut sm hint" id="rcard-hint">The period in view against the comparison period.</p>

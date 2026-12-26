@@ -39,7 +39,7 @@ test('late rate up 1 pp or more is an alert that names the biggest state and the
   }), C);
   assert.equal(hot[0]?.tone, 'alert');
   assert.match(hot[0]?.title ?? '', /Late rate 7\.1%, up 1\.5 pp vs Jul 2018/);
-  assert.match(hot[0]?.body ?? '', /state BA \(\+5\.0 pp\)/);
+  assert.match(hot[0]?.body ?? '', /state BA \(\+5\.0 pp, 5 extra late orders\)/);
   assert.doesNotMatch(hot[0]?.body ?? '', /AC/);
   assert.match(hot[0]?.body ?? '', /Reviews fell 0\.03/);
   assert.match(hot[0]?.body ?? '', /Up 2 months running/);
@@ -138,4 +138,22 @@ test('config merges over defaults and ignores junk', () => {
   assert.equal(c.late.alert_pp, 2);
   assert.equal(c.late.min_orders, 30);
   assert.equal(attentionCfg(null).good.days_yoy, 0.5);
+});
+
+test('the state named is the one that added most late orders, and each card links to its chart', () => {
+  const cards = attention(input({
+    cur: snap({ late: 0.071 }), prev: snap({ late: 0.04 }),
+    states: [
+      { label: 'MS', cur: snap({ late: 0.286, ln: 35 }), prev: snap({ late: 0.041, ln: 49 }) },
+      { label: 'SP', cur: snap({ late: 0.09, ln: 3000 }), prev: snap({ late: 0.037, ln: 2700 }) },
+    ],
+  }), C);
+  assert.match(cards[0]?.body ?? '', /state SP \(\+5\.3 pp, 159 extra late orders\)/);
+  assert.deepEqual(cards[0]?.link, { page: 'operations', card: 'card-lstate', vs: 'prev', focus: ['SP'] });
+});
+
+test('year-over-year good news links with a year-earlier comparison', () => {
+  const cards = attention(input({ yoy: snap({ rev: 50000, deliv: 15 }), catsYoy: [{ label: 'Toys', cur: snap({ rev: 900 }), prev: snap({ rev: 100 }) }] }), C);
+  assert.deepEqual(cards.map((c) => [c.link?.card, c.link?.vs]), [['card-cchg', 'yoy'], ['card-dmonth', 'yoy']]);
+  assert.deepEqual(cards[0]?.link?.focus, ['Toys']);
 });

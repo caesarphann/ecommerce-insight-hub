@@ -47,7 +47,11 @@ export interface AttentionInput {
   lateStreak: number;     // how many months in a row the late rate has risen, ending now
 }
 export type Tone = 'alert' | 'watch' | 'good';
-export interface Card { tone: Tone; title: string; body?: string }
+/** Where a card's evidence is: a chart card on another tab, compared with the prior period or a year earlier. */
+export interface Link { page: 'operations' | 'finance'; card: string; vs: 'prev' | 'yoy'; focus?: string[] }
+export interface Card { tone: Tone; title: string; body?: string; link?: Link }
+const ops = (card: string, vs: Link['vs'], focus?: string[]): Link => ({ page: 'operations', card, vs, ...(focus?.length ? { focus } : {}) });
+const fin = (card: string, vs: Link['vs'], focus?: string[]): Link => ({ page: 'finance', card, vs, ...(focus?.length ? { focus } : {}) });
 
 const MINUS = '−';
 const signed = (v: number, d = 0): string => `${v < 0 ? MINUS : '+'}${Math.abs(v).toFixed(d)}`;
@@ -90,25 +94,26 @@ export function attention(i: AttentionInput, c: AttentionCfg): Card[] {
     const dLate = ppChange(cur.late, prev.late);
     const dRev = cur.review !== null && prev.review !== null ? cur.review - prev.review : null;
     if (dLate !== null && dLate >= c.late.alert_pp && cur.late !== null) {
+      // The state that added most to the rise: late orders beyond what its own earlier rate would have given.
       const eligible = i.states
         .filter((r) => r.cur.ln >= c.late.min_orders && r.prev.ln >= c.late.min_orders)
-        .map((r) => ({ label: r.label, d: ppChange(r.cur.late, r.prev.late) ?? 0 }))
-        .filter((r) => r.d > 0)
-        .sort((a, b) => b.d - a.d);
+        .map((r) => ({ label: r.label, extra: lateCount(r.cur) - (r.prev.late ?? 0) * r.cur.ln, d: ppChange(r.cur.late, r.prev.late) ?? 0 }))
+        .filter((r) => r.extra >= 0.5)
+        .sort((a, b) => b.extra - a.extra);
       const parts: string[] = [];
       const top = eligible[0];
-      if (top) parts.push(`Largest contributor: state ${top.label} (${signed(top.d, 1)} pp).`);
+      if (top) parts.push(`Largest contributor: state ${top.label} (${signed(top.d, 1)} pp, ${Math.round(top.extra)} extra late orders).`);
       if (dRev !== null && dRev < 0) parts.push(`Reviews fell ${Math.abs(dRev).toFixed(2)} in the same period.`);
       if (i.lateStreak >= 2) parts.push(`Up ${i.lateStreak} months running.`);
-      alerts.push({ tone: 'alert', title: `Late rate ${num(cur.late * 100)}%, up ${num(dLate)} pp vs ${i.prevLabel}`, ...(parts.length ? { body: parts.join(' ') } : {}) });
+      alerts.push({ tone: 'alert', title: `Late rate ${num(cur.late * 100)}%, up ${num(dLate)} pp vs ${i.prevLabel}`, ...(parts.length ? { body: parts.join(' ') } : {}), link: ops('card-lstate', 'prev', top ? [top.label] : []) });
     } else if (dRev !== null && dRev <= -c.review.alert_drop && cur.review !== null) {
-      alerts.push({ tone: 'alert', title: `Average review fell to ${cur.review.toFixed(2)}, down ${Math.abs(dRev).toFixed(2)} vs ${i.prevLabel}` });
+      alerts.push({ tone: 'alert', title: `Average review fell to ${cur.review.toFixed(2)}, down ${Math.abs(dRev).toFixed(2)} vs ${i.prevLabel}`, link: ops('card-dmonth', 'prev') });
     }
 
     // Revenue down.
     const mom = pctChange(cur.rev, prev.rev);
-    if (mom !== null && mom <= -c.revenue.alert_pct) alerts.push({ tone: 'alert', title: `Revenue ${signed(mom)}% vs ${i.prevLabel}`, body: orderVsSize(cur, prev) });
-    else if (mom !== null && mom <= -c.revenue.watch_pct) watch.push({ tone: 'watch', title: `Revenue ${signed(mom)}% vs ${i.prevLabel}`, body: orderVsSize(cur, prev) });
+    if (mom !== null && mom <= -c.revenue.alert_pct) alerts.push({ tone: 'alert', title: `Revenue ${signed(mom)}% vs ${i.prevLabel}`, body: orderVsSize(cur, prev), link: fin('card-bridge', 'prev') });
+    else if (mom !== null && mom <= -c.revenue.watch_pct) watch.push({ tone: 'watch', title: `Revenue ${signed(mom)}% vs ${i.prevLabel}`, body: orderVsSize(cur, prev), link: fin('card-bridge', 'prev') });
 
     // The category that fell most (only categories big enough to matter).
     const fall = i.cats
@@ -116,7 +121,7 @@ export function attention(i: AttentionInput, c: AttentionCfg): Card[] {
       .map((r) => ({ r, p: pctChange(r.cur.rev, r.prev.rev) ?? 0 }))
       .filter((x) => x.p <= -c.category.watch_pct)
       .sort((a, b) => a.p - b.p)[0];
-    if (fall) watch.push({ tone: 'watch', title: `${fall.r.label} revenue ${signed(fall.p)}% vs ${i.prevLabel}`, body: orderVsSize(fall.r.cur, fall.r.prev) });
+    if (fall) watch.push({ tone: 'watch', title: `${fall.r.label} revenue ${signed(fall.p)}% vs ${i.prevLabel}`, body: orderVsSize(fall.r.cur, fall.r.prev), link: fin('card-cchg', 'prev', [fall.r.label]) });
 
     // A named seller whose share of late orders is high and rising.
     const lc = lateCount(cur), lp = lateCount(prev);
@@ -125,7 +130,7 @@ export function attention(i: AttentionInput, c: AttentionCfg): Card[] {
         .map((r) => ({ label: r.label, now: share(lateCount(r.cur), lc) * 100, was: share(lateCount(r.prev), lp) * 100 }))
         .filter((x) => x.now >= c.seller.min_share_pct && x.now - x.was >= c.seller.min_rise_pp)
         .sort((a, b) => b.now - b.was - (a.now - a.was))[0];
-      if (s) watch.push({ tone: 'watch', title: `${s.label} carries ${num(s.now, 0)}% of late orders`, body: `Up from ${num(s.was, 0)}% in ${i.prevLabel}.` });
+      if (s) watch.push({ tone: 'watch', title: `${s.label} carries ${num(s.now, 0)}% of late orders`, body: `Up from ${num(s.was, 0)}% in ${i.prevLabel}.`, link: ops('card-lsell', 'prev', [s.label]) });
     }
   }
 
@@ -133,12 +138,12 @@ export function attention(i: AttentionInput, c: AttentionCfg): Card[] {
     const yo = pctChange(cur.rev, yoy.rev);
     if (yo !== null && yo >= c.good.revenue_yoy_pct) {
       const lead = i.catsYoy.map((r) => ({ label: r.label, gain: r.cur.rev - r.prev.rev })).filter((x) => x.gain > 0).sort((a, b) => b.gain - a.gain).slice(0, 2);
-      good.push({ tone: 'good', title: `Revenue ${signed(yo)}% year over year`, ...(lead.length ? { body: `${lead.map((x) => x.label).join(' and ')} ${lead.length > 1 ? 'lead' : 'leads'} growth.` } : {}) });
+      good.push({ tone: 'good', title: `Revenue ${signed(yo)}% year over year`, ...(lead.length ? { body: `${lead.map((x) => x.label).join(' and ')} ${lead.length > 1 ? 'lead' : 'leads'} growth.` } : {}), link: fin('card-cchg', 'yoy', lead.map((x) => x.label)) });
     }
-    if (cur.deliv !== null && yoy.deliv !== null && yoy.deliv - cur.deliv >= c.good.days_yoy) good.push({ tone: 'good', title: `Delivery ${num(yoy.deliv - cur.deliv)} days faster than ${i.yoyLabel}`, body: `Average ${num(cur.deliv)} days, from ${num(yoy.deliv)}.` });
+    if (cur.deliv !== null && yoy.deliv !== null && yoy.deliv - cur.deliv >= c.good.days_yoy) good.push({ tone: 'good', title: `Delivery ${num(yoy.deliv - cur.deliv)} days faster than ${i.yoyLabel}`, body: `Average ${num(cur.deliv)} days, from ${num(yoy.deliv)}.`, link: ops('card-dmonth', 'yoy') });
     const dl = ppChange(cur.late, yoy.late);
-    if (dl !== null && dl <= -c.good.late_yoy_pp) good.push({ tone: 'good', title: `Late rate down ${num(Math.abs(dl))} pp on ${i.yoyLabel}` });
-    if (cur.review !== null && yoy.review !== null && cur.review - yoy.review >= c.good.review_yoy) good.push({ tone: 'good', title: `Reviews up ${(cur.review - yoy.review).toFixed(2)} on ${i.yoyLabel}`, body: `Average ${cur.review.toFixed(2)}, from ${yoy.review.toFixed(2)}.` });
+    if (dl !== null && dl <= -c.good.late_yoy_pp) good.push({ tone: 'good', title: `Late rate down ${num(Math.abs(dl))} pp on ${i.yoyLabel}`, link: ops('card-target', 'yoy') });
+    if (cur.review !== null && yoy.review !== null && cur.review - yoy.review >= c.good.review_yoy) good.push({ tone: 'good', title: `Reviews up ${(cur.review - yoy.review).toFixed(2)} on ${i.yoyLabel}`, body: `Average ${cur.review.toFixed(2)}, from ${yoy.review.toFixed(2)}.`, link: ops('card-dmonth', 'yoy') });
   }
 
   const all = [...alerts, ...watch, ...good].slice(0, Math.max(1, Math.round(c.max_cards)));

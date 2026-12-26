@@ -227,3 +227,11 @@ h1{letter-spacing:-.02em}
 .ops .stats{grid-template-columns:1fr 1fr;min-height:280px}
 .ops .stats b{font-size:28px;line-height:1.1;margin:18px 0 2px;white-space:nowrap}
 @media(max-width:1000px){.ops .s4,.ops .s8{grid-column:1/-1}}
+
+/* Executive summary cards that open their chart, and the card a link lands on. */
+a.acard{display:block;color:inherit;text-decoration:none}
+a.acard:hover,a.acard:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.ago{display:block;margin-top:5px;font-size:12.5px;font-weight:600;color:var(--acc)}
+.card.focus{outline:3px solid var(--acc);outline-offset:2px;scroll-margin-top:16px}
+.cchg tr.focus td{font-weight:700;background:var(--soft)}.cchg tr.focus td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
+.cchg .good{color:var(--good)}.cchg .bad{color:var(--crit)}

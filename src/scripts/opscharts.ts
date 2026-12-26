@@ -2,7 +2,7 @@
 import { catLabel, int, money, monthLabel, pct, tipHtml } from '../lib/format';
 import { barView, css, mount, palette, theme, type Row } from '../lib/charts';
 import { type Acc, type Store } from '../lib/store';
-import { $ } from '../lib/page';
+import { $, focusNames } from '../lib/page';
 import { DIST_NAMES, LATENESS_NAMES } from '../lib/bands';
 
 const MIN_DELIVERED = 20;
@@ -151,15 +151,18 @@ export function opsCharts(store: Store): () => void {
     const bs = store.byValue('seller');
     const sellers = [...bs].filter(([c, a]) => c !== otherSeller && (a.ln >= MIN_DELIVERED || store.isSelected('seller', c)) && a.ln > 0);
     sellerRows = sellers.map(([c]) => c);
+    const allLate = [...bs.values()].reduce((s, a) => s + a.lsum, 0);
+    const marked = (c: number): boolean => focusNames.has(store.names.seller[c] ?? '');
     const anyS = store.hasFilter('seller');
     lsell.setOption({
       animation: false, grid: { left: 46, right: 24, top: 20, bottom: 44 },
-      tooltip: { trigger: 'item', ...t.tip, formatter: (e: unknown) => { const c = sellerRows[(e as { dataIndex: number }).dataIndex] as number, a = bs.get(c); return a ? tipHtml(store.names.seller[c] ?? '', lateLines(a)) : ''; } },
+      tooltip: { trigger: 'item', ...t.tip, formatter: (e: unknown) => { const c = sellerRows[(e as { dataIndex: number }).dataIndex] as number, a = bs.get(c); return a ? tipHtml(store.names.seller[c] ?? '', [...lateLines(a), `Share of all late orders ${allLate ? pct(a.lsum / allLate) : '–'}`]) : ''; } },
       xAxis: { type: 'value', scale: true, ...t.axis, name: 'Delivered orders', nameLocation: 'middle', nameGap: 26, nameTextStyle: { color: p.mut } },
       yAxis: { type: 'value', ...t.axis, axisLabel: { color: p.mut, formatter: '{value}%' } },
       series: [{ type: 'scatter', labelLayout: { hideOverlap: true }, label: { show: true, formatter: '{b}', position: 'top', color: p.mut, fontSize: 11 },
         data: sellers.map(([c, a]) => ({ name: (store.names.seller[c] ?? '').replace('Seller ', 'S'), value: [a.ln, Number((lateRate(a) ?? 0).toFixed(1))],
-          symbolSize: 12, itemStyle: { color: p.s1, opacity: !anyS || store.isSelected('seller', c) ? 0.8 : 0.25 } })) }],
+          symbolSize: marked(c) ? 18 : 12, itemStyle: { color: marked(c) ? p.s2 : p.s1, opacity: marked(c) || !anyS || store.isSelected('seller', c) ? 0.8 : 0.25 },
+          ...(marked(c) ? { labelLayout: { hideOverlap: false }, label: { position: 'bottom', color: p.ink, fontWeight: 'bold', formatter: `{b}: ${allLate ? Math.round((a.lsum / allLate) * 100) : 0}% of late orders` } } : {}) })) }],
     }, true);
 
     // Cancel rate by category, as a dot plot.

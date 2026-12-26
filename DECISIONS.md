@@ -323,3 +323,10 @@ CP disliked the full-width revenue tiles. The earlier two-column share panels (9
 ### #62 CP confirms the live tab and the open definitions (2026-12-24)
 - What: the new Operations tab and the hub card work on the live site. Compare definitions (#40), default last full month (#42) and band edges (#51, #52) are accepted as built.
 - Why: CP answered each open item. Rule: these are settled; do not ask again.
+
+## 2026-12-26 PT · Session 23: Summary highlights link to their evidence
+
+### #63 "Needs attention" cards open the chart that proves them (CP picked "Links, charts, fix state", 2026-12-26; refines #46, #61)
+- What: each card links to Finance or Operations with the same month, filters and comparison, outlines the chart and marks the named state, category or seller. New: late rate by state and delivery days/review by month (Operations), category change table (Finance).
+- Changed: the late-rate card names the state that added the most late orders, not the biggest rate jump (Aug 2018: SP, about 168 extra; before it named MS, 10 of 35).
+- Why: CP wants stakeholders to verify each highlight; the Analyst Explorer stays for root cause. Rule: a new card type needs a `link` to a chart showing its numbers; merge only after CP sees screenshots (#59).
