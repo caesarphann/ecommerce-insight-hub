@@ -56,6 +56,8 @@ import ChartCard from '../components/ChartCard.astro';
           <div class="chartwrap"><div class="stats" id="c-same"></div>
             <p class="note empty" id="e-same" hidden>No orders match these filters.</p></div>
         </div>
+        <ChartCard id="lstate" cls="s4" title="Late rate by state: what changed" hint="States with 30+ delivered orders in both periods, ordered by extra late orders: those beyond the state's own earlier rate." />
+        <ChartCard id="dmonth" cls="s8" title="Delivery days and review score by month" hint="The months up to the period in view. Click a month to filter." />
         <ChartCard id="distd" cls="s4" title="Delivery days by distance" hint="Average days from purchase to delivery. Distance is approximate." />
         <ChartCard id="ship" cls="s4" title="Orders shipped within N days" hint="Share of orders picked up by the carrier within N days of payment approval." />
         <ChartCard id="lwday" cls="s4" title="Late rate by weekday of order" hint="Stronger colour = more late. Click a day to filter." />

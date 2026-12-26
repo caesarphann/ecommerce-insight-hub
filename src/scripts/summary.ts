@@ -6,7 +6,7 @@ import { barView, css, mount, palette, type EOption, type Row } from '../lib/cha
 import { $, startPage } from '../lib/page';
 import { L, LITE, type Acc, type Store } from '../lib/store';
 import { shiftMonth, span, sumAcc } from '../lib/compare';
-import { attention, attentionCfg, headline, type PairRow, type Snap } from '../lib/attention';
+import { attention, attentionCfg, headline, type Link, type PairRow, type Snap } from '../lib/attention';
 
 const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -19,6 +19,16 @@ function liteSnap(a: Float64Array | undefined, ms: number[]): Snap {
 }
 const accSnap = (a: Acc): Snap => ({ rev: a.rev, ord: a.ord, late: a.ln ? a.lsum / a.ln : null, ln: a.ln, deliv: a.dn ? a.dsum / a.dn : null, review: a.rn ? a.rsum / a.rn : null });
 const pctChange = (cur: number, prev: number): number | null => (prev > 0 ? ((cur - prev) / prev) * 100 : null);
+
+/** The card's evidence on another tab, with the same filters, month and comparison (`months` = how many are in view). */
+function hrefFor(link: Link, store: Store, months: number): string {
+  const q = new URLSearchParams(store.query());
+  const cmp = link.vs === 'yoy' ? 'yoy' : months > 1 ? 'cp' : 'mom';
+  if (cmp === 'mom') q.delete('cmp'); else q.set('cmp', cmp);
+  const s = q.toString();
+  const hash = link.focus ? `${link.card}=${link.focus.map(encodeURIComponent).join(',')}` : link.card;
+  return `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}${link.page}/${s ? `?${s}` : ''}#${hash}`;
+}
 
 void startPage(['yoy', 'cat', 'ontime', 'pay', 'sellers'], (store: Store) => {
   const meta = store.data.meta;
@@ -162,7 +172,12 @@ void startPage(['yoy', 'cat', 'ontime', 'pay', 'sellers'], (store: Store) => {
     $('attn-sub').textContent = cards.length ? `${curLabel} against ${prevOk ? prevLabel : 'the prior period'}${yoyOk ? ` and ${yoyLabel}` : ''}.` : '';
     $('attn-list').innerHTML = cards.length === 0
       ? '<p class="note empty-inline">No orders match these filters.</p>'
-      : cards.map((c) => `<div class="acard ${c.tone}"><span class="atag">${c.tone === 'good' ? 'GOOD NEWS' : c.tone.toUpperCase()}</span><b>${esc(c.title)}</b>${c.body ? `<p>${esc(c.body)}</p>` : ''}</div>`).join('');
+      : cards.map((c) => {
+        const inner = `<span class="atag">${c.tone === 'good' ? 'GOOD NEWS' : c.tone.toUpperCase()}</span><b>${esc(c.title)}</b>${c.body ? `<p>${esc(c.body)}</p>` : ''}`;
+        return c.link
+          ? `<a class="acard ${c.tone}" href="${esc(hrefFor(c.link, store, k))}">${inner}<span class="ago">See the chart in ${c.link.page === 'finance' ? 'Finance' : 'Operations'} →</span></a>`
+          : `<div class="acard ${c.tone}">${inner}</div>`;
+      }).join('');
 
     if (empty) { [noteYoy, noteCat, notePay].forEach((n) => { n.hidden = true; }); return; }
     const p = palette();
