@@ -7,6 +7,10 @@ import { isCompareMode } from './compare';
 
 export const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
+/** A link from the Executive summary ends in `#card-id=Name,Name`: the card to show and the rows to mark on it. */
+const [focusCard = '', focusRaw = ''] = location.hash.slice(1).split('=');
+export const focusNames: ReadonlySet<string> = new Set(focusRaw.split(',').filter(Boolean).map(decodeURIComponent));
+
 /** `setup` runs once with the store and returns the draw function; `empty` is true when no order matches the filters. */
 export async function startPage(chartIds: string[], setup: (store: Store) => (empty: boolean) => void): Promise<void> {
   const status = $('status');
@@ -48,4 +52,14 @@ export async function startPage(chartIds: string[], setup: (store: Store) => (em
   store.syncLinks();
   new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   render();
+  const card = focusCard.startsWith('card-') ? document.getElementById(focusCard) : null;
+  if (card) {
+    card.classList.add('focus');
+    requestAnimationFrame(() => {
+      // Land below the pinned tab and filter bar so it does not cover the card's title.
+      const bar = document.querySelector<HTMLElement>('.ctl');
+      if (bar && getComputedStyle(bar).position === 'sticky') card.style.scrollMarginTop = `${bar.offsetHeight + 16}px`;
+      card.scrollIntoView({ block: 'start' });
+    });
+  }
 }

@@ -99,3 +99,19 @@ export function compared(store: Store, mode: CompareMode): Compared {
   const pick = (yms: string[]): Acc => sumAcc(yms.flatMap((ym) => { const i = months.indexOf(ym); const a = i >= 0 ? by.get(i) : undefined; return a ? [a] : []; }));
   return { mode, p, cur: pick(p.cur), prev: pick(p.prev) };
 }
+
+/**
+ * Periods for the evidence charts the Executive summary links to: the months in view against the months before them
+ * (or a year earlier), the same rule the summary's cards use. `prev` is empty when an earlier month is missing or partial.
+ */
+export function evidencePeriods(store: Store): Periods {
+  const { months, partial } = store.data.meta.months;
+  const cur = [...store.monthScope()].sort((a, b) => a - b).map((i) => months[i] as string);
+  const first = cur[0];
+  if (first === undefined) return { cur, prev: [], curLabel: 'all months', prevLabel: '' };
+  let prev = cur.map((_, i) => shiftMonth(first, i - cur.length));
+  if (store.compare === 'yoy') prev = cur.map((m) => shiftMonth(m, -12));
+  else if (store.compare === 'ytd') return currentPeriods(store, 'ytd');
+  if (!prev.every((m) => partial[months.indexOf(m)] === false)) prev = [];
+  return { cur, prev, curLabel: span(cur), prevLabel: span(prev) };
+}

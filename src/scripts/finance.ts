@@ -8,10 +8,11 @@ import { compared } from '../lib/compare';
 import { revenueBridge, rolling, type Mix } from '../lib/measures';
 import { pctChange } from '../lib/bands';
 import { $, startPage } from '../lib/page';
+import { categoryChange } from './evidence';
 
 const TOP = 10;
 
-void startPage(['bridge', 'roll', 'state', 'aov', 'pay', 'heat', 'mini', 'rbar', 'rcard'], (store: Store) => {
+void startPage(['bridge', 'roll', 'state', 'aov', 'pay', 'heat', 'mini', 'rbar', 'rcard', 'cchg'], (store: Store) => {
   const { meta, cols } = store.data;
   const months = meta.months.months;
   const full = months.map((_, i) => i).filter((i) => !meta.months.partial[i]);
@@ -19,6 +20,7 @@ void startPage(['bridge', 'roll', 'state', 'aov', 'pay', 'heat', 'mini', 'rbar',
   const short = (i: number): string => { const ym = months[i] ?? ''; return `${monthLabel(ym).slice(0, 3)} ${ym.slice(2, 4)}`; };
   const tiles = makeTiles(store, ['revenue', 'orders', 'aov', 'freight_share']);
   const syncDropdowns = dropdowns(store);
+  const catChange = categoryChange(store);
 
   const bridgeChart = mount(document.getElementById('c-bridge') as HTMLElement);
   const rollView = barView(document.getElementById('c-roll') as HTMLElement, store, 'month');
@@ -42,7 +44,8 @@ void startPage(['bridge', 'roll', 'state', 'aov', 'pay', 'heat', 'mini', 'rbar',
   return (empty) => {
     tiles();
     syncDropdowns();
-    if (empty) return;
+    if (empty) { $('c-cchg').innerHTML = ''; return; }
+    catChange();
     const p = palette();
     const t = theme(p);
     const cmp = compared(store, store.compare);
